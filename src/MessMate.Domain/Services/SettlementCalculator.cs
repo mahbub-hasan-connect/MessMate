@@ -4,7 +4,7 @@ namespace MessMate.Domain.Services;
 
 /// <summary>What one member used and paid in a month: the input of the settlement.</summary>
 /// <param name="MemberId">The member.</param>
-/// <param name="Meals">Meals eaten (own meals + guest meals).</param>
+/// <param name="Meals">Meals eaten.</param>
 /// <param name="Deposit">Money given to the meal fund.</param>
 public sealed record MemberUsage(Guid MemberId, int Meals, decimal Deposit);
 

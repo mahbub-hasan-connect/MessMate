@@ -30,7 +30,7 @@ public sealed class EditPermission : BaseEntity
     /// <summary>Current state of the request.</summary>
     public PermissionStatus Status { get; private set; }
 
-    /// <summary>Why the member needs it, for example "Fix last week's guest meals".</summary>
+    /// <summary>Why the member needs it, for example "Fix last week's meal counts".</summary>
     public string Reason { get; private set; } = string.Empty;
 
     /// <summary>When the member asked (UTC).</summary>

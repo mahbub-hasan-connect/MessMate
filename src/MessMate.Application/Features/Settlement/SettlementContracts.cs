@@ -12,7 +12,7 @@ public sealed record CloseMonthRequest(int Year, int Month);
 /// <summary>One member's line in the settlement.</summary>
 /// <param name="MemberId">The member.</param>
 /// <param name="FullName">The member's name.</param>
-/// <param name="Meals">Meals eaten so far (own + guest).</param>
+/// <param name="Meals">Meals eaten so far.</param>
 /// <param name="MealCost">Meals × meal rate.</param>
 /// <param name="Deposit">Money given to the meal fund.</param>
 /// <param name="Balance">Deposit − meal cost. Positive: gets money back. Negative: must pay.</param>

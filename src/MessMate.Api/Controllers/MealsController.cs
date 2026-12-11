@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MessMate.Api.Controllers;
 
-/// <summary>Meal on/off, guest meals and the monthly meal board (FR-MEAL-01 to 05).</summary>
+/// <summary>Daily meal counts and the monthly meal board (FR-MEAL-01 to 05).</summary>
 /// <param name="mealService">The use-case service this controller delegates to.</param>
 [ApiController]
 [Route("api/messes/{messId:guid}/meals")]

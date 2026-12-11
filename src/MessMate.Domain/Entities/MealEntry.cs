@@ -12,7 +12,7 @@ namespace MessMate.Domain.Entities;
 /// </remarks>
 public sealed class MealEntry : BaseEntity
 {
-    /// <summary>Most meals one member can have on one day (guests included).</summary>
+    /// <summary>Most meals one member can have on one day.</summary>
     public const int MaxMealsPerDay = 10;
 
     // Required by EF Core to rebuild the object from the database.
