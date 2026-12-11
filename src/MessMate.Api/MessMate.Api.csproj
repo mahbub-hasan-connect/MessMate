@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Entry point: HTTP endpoints, authentication setup, OpenAPI/Swagger. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Lets "Manage User Secrets" store the connection string outside the repository. -->
+    <UserSecretsId>messmate-api-7c3e1f52-4b9a-4d2e-9f61-2a8d5c0e7b14</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="9.*" />
+    <!-- JWT bearer authentication handler, used to validate tokens issued by /api/auth/login. -->
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.*" />
+    <!-- Needed only at design time for Add-Migration / Update-Database. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.15">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MessMate.Application\MessMate.Application.csproj" />
+    <ProjectReference Include="..\MessMate.Infrastructure\MessMate.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

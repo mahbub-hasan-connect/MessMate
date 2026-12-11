@@ -1,0 +1,20 @@
+<Project>
+  <!--
+    Shared build settings applied to every project in the solution.
+    Keeping them here (instead of in each .csproj) guarantees the whole
+    codebase follows the same quality rules.
+  -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+
+    <!-- Any compiler warning fails the build, so problems are fixed early. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Package vulnerability notices stay visible as warnings but do not block the build. -->
+    <WarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+
+    <!-- Turns /// comments into an XML file; Swagger reads it to describe endpoints. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

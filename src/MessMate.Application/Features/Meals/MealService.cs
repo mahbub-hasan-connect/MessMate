@@ -1,0 +1,272 @@
+using MessMate.Application.Common;
+using MessMate.Application.Common.Exceptions;
+using MessMate.Application.Common.Interfaces;
+using MessMate.Domain.Common;
+using MessMate.Domain.Entities;
+using MessMate.Domain.Enums;
+
+namespace MessMate.Application.Features.Meals;
+
+/// <summary>
+/// Meal on/off, guest meals and the monthly meal board (FR-MEAL-01 to 05, FR-PERM-02).
+/// </summary>
+/// <remarks>
+/// Who may change a day's meals:
+/// <list type="bullet">
+/// <item>Any active member — their <b>own</b> meals, for days whose cut-off has not passed (FR-MEAL-03/04).</item>
+/// <item>The Manager — anyone's meals, any day of an open month (FR-MEAL-05).</item>
+/// <item>A member holding an active <b>Meals</b> edit permission — same as the Manager (FR-PERM-03).</item>
+/// </list>
+/// Every actual change is written to the audit log in the same save (FR-SYS-01).
+/// </remarks>
+public sealed class MealService(
+    IMessRepository messRepository,
+    IMonthRepository monthRepository,
+    IMealRepository mealRepository,
+    IEditPermissionRepository permissionRepository,
+    IAuditLogRepository auditLog,
+    IMemberProfileRepository profileRepository,
+    TimeProvider timeProvider)
+{
+    /// <summary>Most days one request can change (a month's worth).</summary>
+    public const int MaxDaysPerChange = 31;
+
+    /// <summary>How far ahead meals can be planned.</summary>
+    public const int MaxDaysAhead = 90;
+
+    /// <summary>
+    /// Sets one member's meals for every day in a range — the single operation behind
+    /// "meal off", "meal on" and "add guests".
+    /// </summary>
+    /// <returns>The resulting meals for each day in the range.</returns>
+    public async Task<IReadOnlyList<DayMealsResponse>> SetMealsAsync(
+        Guid userId,
+        Guid messId,
+        SetMealsRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var mess = await messRepository.GetRequiredAsync(messId, cancellationToken);
+        var caller = MessAccess.RequireActiveMember(mess, userId);
+        var target = request.MemberId is { } memberId ? mess.GetMember(memberId) : caller;
+
+        var nowLocal = LocalTime.Now(timeProvider);
+        var nowUtc = timeProvider.GetUtcNow().UtcDateTime;
+        var selection = new MealSelection(request.Breakfast, request.Lunch, request.Dinner, request.GuestMeals)
+            .EnsureValid();
+
+        EnsureValidRange(request.From, request.To, DateOnly.FromDateTime(nowLocal));
+        EnsureWithinMembership(target, request.From, request.To);
+        await EnsureMayEditAsync(mess, caller, target, request.From, nowLocal, nowUtc, cancellationToken);
+
+        var months = await LoadOrOpenMonthsAsync(messId, request.From, request.To, cancellationToken);
+        var existing = (await mealRepository.ListEntriesAsync(messId, request.From, request.To, target.Id, cancellationToken))
+            .ToDictionary(e => e.Date);
+        var targetName = (await profileRepository.GetNamesAsync([target.UserId], cancellationToken))[target.UserId];
+
+        var result = new List<DayMealsResponse>();
+        for (var date = request.From; date <= request.To; date = date.AddDays(1))
+        {
+            var month = months[(date.Year, date.Month)];
+            month.EnsureOpen();
+
+            var entry = existing.GetValueOrDefault(date);
+            var before = entry?.Selection ?? MealSelection.Default;
+
+            if (before != selection)
+            {
+                if (entry is null)
+                {
+                    entry = MealEntry.Create(target.Id, month, date, selection);
+                    mealRepository.AddEntry(entry);
+                }
+                else
+                {
+                    entry.Change(month, selection);
+                }
+
+                auditLog.Add(AuditLog.Record(
+                    messId,
+                    userId,
+                    nameof(MealEntry),
+                    entry.Id,
+                    "MealsChanged",
+                    $"{targetName}, {date:yyyy-MM-dd}: {before}",
+                    $"{targetName}, {date:yyyy-MM-dd}: {selection}",
+                    nowUtc));
+            }
+
+            result.Add(DayMealsResponse.From(date, selection));
+        }
+
+        await mealRepository.SaveChangesAsync(cancellationToken);
+        return result;
+    }
+
+    /// <summary>
+    /// The month's meal board: every member who lived in the mess that month, their meals per
+    /// day (stored changes, or the default of all three meals), and totals. Any active member may view it.
+    /// </summary>
+    public async Task<MealBoardResponse> GetBoardAsync(
+        Guid userId,
+        Guid messId,
+        int year,
+        int month,
+        CancellationToken cancellationToken = default)
+    {
+        if (year is < 2000 or > 2100 || month is < 1 or > 12)
+        {
+            throw new DomainException("Invalid month.");
+        }
+
+        var mess = await messRepository.GetRequiredAsync(messId, cancellationToken);
+        MessAccess.RequireActiveMember(mess, userId);
+
+        var firstDay = new DateOnly(year, month, 1);
+        var lastDay = firstDay.AddMonths(1).AddDays(-1);
+        var today = LocalTime.Today(timeProvider);
+
+        var period = await monthRepository.FindAsync(messId, year, month, cancellationToken);
+        var entries = (await mealRepository.ListEntriesAsync(messId, firstDay, lastDay, null, cancellationToken))
+            .ToDictionary(e => (e.MessMemberId, e.Date));
+
+        // Who lived here this month, and for which days of it.
+        // Note: re-applying after leaving currently clears the old join/leave dates
+        // (MessMember.Reapply), so a returning member's earlier months need a
+        // membership-history table later; fine for Phase 1.
+        var residents = mess.Members
+            .Where(m => m.JoinedAtUtc is not null && m.Status is MembershipStatus.Active or MembershipStatus.Left)
+            .Select(m => (
+                Member: m,
+                From: Max(LocalTime.ToLocalDate(m.JoinedAtUtc!.Value), firstDay),
+                To: m.LeftAtUtc is { } left ? Min(LocalTime.ToLocalDate(left), lastDay) : lastDay))
+            .Where(r => r.From <= r.To)
+            .OrderByDescending(r => r.Member.Role) // Manager first
+            .ThenBy(r => r.Member.JoinedAtUtc)
+            .ToList();
+
+        var names = await profileRepository.GetNamesAsync(residents.Select(r => r.Member.UserId), cancellationToken);
+
+        var rows = residents
+            .Select(r =>
+            {
+                var days = new List<DayMealsResponse>();
+                for (var date = r.From; date <= r.To; date = date.AddDays(1))
+                {
+                    var selection = entries.TryGetValue((r.Member.Id, date), out var entry)
+                        ? entry.Selection
+                        : MealSelection.Default;
+                    days.Add(DayMealsResponse.From(date, selection));
+                }
+
+                return new MemberMealsRow(
+                    r.Member.Id,
+                    names[r.Member.UserId],
+                    days.Sum(d => d.Total),
+                    days.Where(d => d.Date <= today).Sum(d => d.Total),
+                    days);
+            })
+            .ToList();
+
+        return new MealBoardResponse(
+            year,
+            month,
+            period?.Status ?? MonthStatus.Open,
+            rows.Sum(r => r.TotalMeals),
+            rows.Sum(r => r.MealsToDate),
+            rows);
+    }
+
+    private static void EnsureValidRange(DateOnly from, DateOnly to, DateOnly today)
+    {
+        if (from > to)
+        {
+            throw new DomainException("'From' must be on or before 'To'.");
+        }
+
+        if (to.DayNumber - from.DayNumber + 1 > MaxDaysPerChange)
+        {
+            throw new DomainException($"You can change at most {MaxDaysPerChange} days at once.");
+        }
+
+        if (to > today.AddDays(MaxDaysAhead))
+        {
+            throw new DomainException($"Meals can be planned at most {MaxDaysAhead} days ahead.");
+        }
+    }
+
+    private static void EnsureWithinMembership(MessMember target, DateOnly from, DateOnly to)
+    {
+        if (target.JoinedAtUtc is not { } joinedUtc)
+        {
+            throw new DomainException("Meals can only be recorded for members who have moved in.");
+        }
+
+        var joined = LocalTime.ToLocalDate(joinedUtc);
+        if (from < joined)
+        {
+            throw new DomainException($"This member moved in on {joined:dd MMM yyyy}; earlier days cannot have meals.");
+        }
+
+        if (target.LeftAtUtc is { } leftUtc && to > LocalTime.ToLocalDate(leftUtc))
+        {
+            throw new DomainException($"This member left on {LocalTime.ToLocalDate(leftUtc):dd MMM yyyy}; later days cannot have meals.");
+        }
+    }
+
+    /// <summary>Applies the who-may-edit rules described on the class.</summary>
+    private async Task EnsureMayEditAsync(
+        Mess mess,
+        MessMember caller,
+        MessMember target,
+        DateOnly from,
+        DateTime nowLocal,
+        DateTime nowUtc,
+        CancellationToken cancellationToken)
+    {
+        var isOwnMeals = target.Id == caller.Id;
+
+        // 'from' is the earliest day, so its deadline is the earliest one in the range.
+        if (isOwnMeals && mess.CanSelfServeMeals(from, nowLocal))
+        {
+            return;
+        }
+
+        if (caller.Role == MemberRole.Manager)
+        {
+            return;
+        }
+
+        if (await permissionRepository.HasActivePermissionAsync(
+                mess.Id, caller.Id, PermissionArea.Meals, nowUtc, cancellationToken))
+        {
+            return;
+        }
+
+        throw new ForbiddenAccessException(isOwnMeals
+            ? $"The deadline to change meals for {from:dd MMM} was {mess.MealChangeDeadline(from):dd MMM, h:mm tt}. " +
+              "Ask the Manager to change it, or request Meals edit permission."
+            : "Only the Manager, or a member with Meals edit permission, can change another member's meals.");
+    }
+
+    /// <summary>Loads every month the range touches, opening any that do not exist yet.</summary>
+    private async Task<Dictionary<(int Year, int Month), MonthPeriod>> LoadOrOpenMonthsAsync(
+        Guid messId,
+        DateOnly from,
+        DateOnly to,
+        CancellationToken cancellationToken)
+    {
+        var months = new Dictionary<(int, int), MonthPeriod>();
+
+        for (var first = new DateOnly(from.Year, from.Month, 1); first <= to; first = first.AddMonths(1))
+        {
+            months[(first.Year, first.Month)] =
+                await monthRepository.GetOrOpenAsync(messId, first.Year, first.Month, cancellationToken);
+        }
+
+        return months;
+    }
+
+    private static DateOnly Max(DateOnly a, DateOnly b) => a > b ? a : b;
+
+    private static DateOnly Min(DateOnly a, DateOnly b) => a < b ? a : b;
+}

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Technical details: database (EF Core), and later Identity, files, email, AI clients. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
+    <!-- Identity's EF Core store (UserManager, password hashing) for ApplicationUser. -->
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.*" />
+    <!-- JWT creation (JwtSecurityTokenHandler). Version line is independent of .NET's own version. -->
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MessMate.Application\MessMate.Application.csproj" />
+    <ProjectReference Include="..\MessMate.Domain\MessMate.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
