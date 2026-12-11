@@ -1,0 +1,143 @@
+// TypeScript shapes of the API responses. They mirror the C# records in MessMate.Application.
+
+export type MemberRole = 'Member' | 'Manager'
+export type MembershipStatus = 'Pending' | 'Approved' | 'Rejected' | 'Active' | 'Left'
+export type MonthStatus = 'Open' | 'Closed'
+export type BazarStatus = 'Pending' | 'Approved' | 'Rejected'
+export type ItemCategory = 'Vegetables' | 'FishAndMeat' | 'Spices' | 'Grocery' | 'Snacks' | 'Others'
+export type MeasureUnit = 'Kg' | 'Gram' | 'Litre' | 'Millilitre' | 'Piece' | 'Dozen'
+
+export const ITEM_CATEGORIES: ItemCategory[] = ['Vegetables', 'FishAndMeat', 'Spices', 'Grocery', 'Snacks', 'Others']
+export const MEASURE_UNITS: MeasureUnit[] = ['Kg', 'Gram', 'Litre', 'Millilitre', 'Piece', 'Dozen']
+
+export interface AuthResponse {
+  token: string
+  expiresAtUtc: string
+}
+
+export interface ProfileRequest {
+  fullName: string
+  phone: string
+  homeAddress: string
+  guardianName: string
+  guardianPhone: string
+  emergencyContactName: string
+  emergencyContactPhone: string
+  institution: string | null
+}
+
+export interface MessSummary {
+  messId: string
+  name: string
+  myRole: MemberRole
+  myStatus: MembershipStatus
+}
+
+export interface MessDetails {
+  messId: string
+  name: string
+  joinCode: string | null
+  myRole: MemberRole
+}
+
+export interface Member {
+  memberId: string
+  fullName: string
+  role: MemberRole
+  roomNumber: string | null
+  joinedAtUtc: string | null
+}
+
+export interface Application {
+  memberId: string
+  userId: string
+  status: MembershipStatus
+  appliedAtUtc: string
+  profile: { fullName: string; phone: string; institution: string | null } | null
+}
+
+export interface DayMeals {
+  date: string
+  breakfast: boolean
+  lunch: boolean
+  dinner: boolean
+  guestMeals: number
+  total: number
+}
+
+export interface MealBoard {
+  year: number
+  month: number
+  status: MonthStatus
+  totalMeals: number
+  mealsToDate: number
+  members: { memberId: string; fullName: string; totalMeals: number; mealsToDate: number; days: DayMeals[] }[]
+}
+
+export interface BazarLine {
+  itemName: string
+  category: ItemCategory
+  quantity: number
+  unit: MeasureUnit
+  unitPrice: number
+  lineTotal: number
+}
+
+export interface BazarEntry {
+  entryId: string
+  buyerMemberId: string
+  buyerName: string
+  date: string
+  status: BazarStatus
+  total: number
+  note: string | null
+  decisionNote: string | null
+  lines: BazarLine[]
+}
+
+export interface BazarMonth {
+  approvedTotal: number
+  pendingTotal: number
+  entries: BazarEntry[]
+}
+
+export interface Deposit {
+  depositId: string
+  memberId: string
+  memberName: string
+  amount: number
+  date: string
+  note: string | null
+}
+
+export interface DepositMonth {
+  total: number
+  deposits: Deposit[]
+}
+
+export interface MemberSettlementRow {
+  memberId: string
+  fullName: string
+  meals: number
+  mealCost: number
+  deposit: number
+  balance: number
+}
+
+export interface Dashboard {
+  messName: string
+  year: number
+  month: number
+  status: MonthStatus
+  mealRate: number
+  totalBazar: number
+  pendingBazarCount: number
+  totalMeals: number
+  totalDeposits: number
+  cashInHand: number
+  mealsToday: number | null
+  me: { memberId: string; role: MemberRole; meals: number; mealCost: number; deposit: number; balance: number; monthlyRent: number }
+  bazarByCategory: { category: ItemCategory; amount: number }[]
+  dailyBazar: { date: string; amount: number }[]
+  members: MemberSettlementRow[]
+}
