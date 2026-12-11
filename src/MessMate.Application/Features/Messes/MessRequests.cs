@@ -8,11 +8,11 @@ namespace MessMate.Application.Features.Messes;
 
 /// <summary>Create a new mess; the caller becomes its Manager.</summary>
 /// <param name="Name">Display name, for example "Green View Mess".</param>
-public sealed record CreateMessRequest([property: Required] string Name);
+public sealed record CreateMessRequest([Required] string Name);
 
 /// <summary>Publish a new version of the mess rules (Manager only).</summary>
 /// <param name="Content">The full rules text.</param>
-public sealed record PublishRulesRequest([property: Required] string Content);
+public sealed record PublishRulesRequest([Required] string Content);
 
 /// <summary>Apply to join a mess using its join code (FR-REG-04, FR-REG-05).</summary>
 /// <param name="JoinCode">The 8-character code shared by the Manager.</param>
@@ -21,7 +21,7 @@ public sealed record PublishRulesRequest([property: Required] string Content);
 /// Leave empty only if the mess has not published any rules yet.
 /// </param>
 public sealed record ApplyToJoinRequest(
-    [property: Required] string JoinCode,
+    [Required] string JoinCode,
     int? AcceptedRulesVersion);
 
 /// <summary>The Manager's decision on an application.</summary>

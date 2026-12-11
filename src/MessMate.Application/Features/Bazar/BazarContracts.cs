@@ -10,7 +10,7 @@ namespace MessMate.Application.Features.Bazar;
 /// <param name="Name">For example "Rice".</param>
 /// <param name="Category">Vegetables, FishAndMeat, Spices, Grocery, Snacks or Others.</param>
 /// <param name="BaseUnit">Kg, Litre, Piece or Dozen.</param>
-public sealed record CatalogItemRequest([property: Required] string Name, ItemCategory Category, MeasureUnit BaseUnit);
+public sealed record CatalogItemRequest([Required] string Name, ItemCategory Category, MeasureUnit BaseUnit);
 
 /// <summary>A catalog item, with the last approved price paid per base unit (FR-BAZ-05).</summary>
 public sealed record CatalogItemResponse(
@@ -51,7 +51,7 @@ public sealed record CreateBazarRequest(
     Guid? BuyerMemberId,
     DateOnly Date,
     string? Note,
-    [property: Required] IReadOnlyList<BazarLineRequest> Lines);
+    [Required] IReadOnlyList<BazarLineRequest> Lines);
 
 /// <summary>Replace an entry's date, note and lines. Edits by anyone but the Manager send it back for approval.</summary>
 /// <param name="Date">Purchase day, in the same month as before.</param>
@@ -60,7 +60,7 @@ public sealed record CreateBazarRequest(
 public sealed record UpdateBazarRequest(
     DateOnly Date,
     string? Note,
-    [property: Required] IReadOnlyList<BazarLineRequest> Lines);
+    [Required] IReadOnlyList<BazarLineRequest> Lines);
 
 /// <summary>The Manager's decision note (required when rejecting).</summary>
 /// <param name="Note">Reason or comment.</param>

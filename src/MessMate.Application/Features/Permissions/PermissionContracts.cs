@@ -8,7 +8,7 @@ namespace MessMate.Application.Features.Permissions;
 /// <summary>A member asks for edit rights to one area.</summary>
 /// <param name="Area">"Meals", "Bazar" or "Utility".</param>
 /// <param name="Reason">Why it is needed, shown to the Manager.</param>
-public sealed record RequestPermissionRequest(PermissionArea Area, [property: Required] string Reason);
+public sealed record RequestPermissionRequest(PermissionArea Area, [Required] string Reason);
 
 /// <summary>The Manager grants a request.</summary>
 /// <param name="ExpiresAtUtc">When it stops working on its own (UTC); leave empty for no expiry.</param>

@@ -11,6 +11,6 @@ namespace MessMate.Application.Features.Auth;
 /// </param>
 /// <param name="PhoneNumber">An optional phone number; can also be set later via the profile.</param>
 public sealed record RegisterRequest(
-    [property: Required, EmailAddress] string Email,
-    [property: Required, MinLength(8)] string Password,
+    [Required, EmailAddress] string Email,
+    [Required, MinLength(8)] string Password,
     string? PhoneNumber);

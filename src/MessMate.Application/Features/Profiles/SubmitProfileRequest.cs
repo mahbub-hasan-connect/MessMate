@@ -9,11 +9,11 @@ namespace MessMate.Application.Features.Profiles;
 /// of what passes model binding, so the rules live in one place either way.
 /// </summary>
 public sealed record SubmitProfileRequest(
-    [property: Required] string FullName,
-    [property: Required] string Phone,
-    [property: Required] string HomeAddress,
-    [property: Required] string GuardianName,
-    [property: Required] string GuardianPhone,
-    [property: Required] string EmergencyContactName,
-    [property: Required] string EmergencyContactPhone,
+    [Required] string FullName,
+    [Required] string Phone,
+    [Required] string HomeAddress,
+    [Required] string GuardianName,
+    [Required] string GuardianPhone,
+    [Required] string EmergencyContactName,
+    [Required] string EmergencyContactPhone,
     string? Institution);

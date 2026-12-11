@@ -6,5 +6,5 @@ namespace MessMate.Application.Features.Auth;
 /// <param name="Email">The account's email address.</param>
 /// <param name="Password">The account's password.</param>
 public sealed record LoginRequest(
-    [property: Required, EmailAddress] string Email,
-    [property: Required] string Password);
+    [Required, EmailAddress] string Email,
+    [Required] string Password);
