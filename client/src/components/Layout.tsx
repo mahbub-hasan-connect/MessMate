@@ -8,7 +8,10 @@ import {
   AppBar, Box, Button, Drawer, List, ListItemButton, ListItemIcon, ListItemText, Toolbar, Typography,
 } from '@mui/material'
 import { NavLink, Outlet } from 'react-router-dom'
+import { profileApi } from '../api/endpoints'
 import { useApp } from '../auth/AppContext'
+import { useLoad } from '../useLoad'
+import { useMess } from '../useMess'
 import { MonthPicker } from './MonthPicker'
 
 const DRAWER_WIDTH = 220
@@ -23,13 +26,20 @@ const links = [
 
 export function Layout() {
   const { signOut, selectMess } = useApp()
+  const { mess } = useMess()
+  const { data: profile } = useLoad(() => profileApi.get(), [])
 
   return (
     <Box sx={{ display: 'flex' }}>
       <AppBar position="fixed" sx={{ zIndex: (theme) => theme.zIndex.drawer + 1 }}>
         <Toolbar sx={{ gap: 2 }}>
-          <Typography variant="h6" sx={{ fontWeight: 700, flexGrow: 1 }}>
+          <Typography variant="h6" sx={{ fontWeight: 700 }}>
             MessMate
+          </Typography>
+          {/* Whose account this is and which mess is open, so nobody mixes up accounts. */}
+          <Typography variant="body1" noWrap sx={{ flexGrow: 1, opacity: 0.9 }}>
+            {profile?.fullName}
+            {mess && ` · ${mess.name} (${mess.myRole})`}
           </Typography>
           <MonthPicker />
           <Button color="inherit" startIcon={<SwapHorizIcon />} onClick={() => selectMess(null)}>
