@@ -77,9 +77,6 @@ export function DashboardPage() {
         <Grid size={{ xs: 6, md: 3 }}>
           <StatCard label="Cash in hand" value={money(d.cashInHand)} color={balanceColor(d.cashInHand)} hint="Deposits − bazar" />
         </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <StatCard label="My room rent" value={money(d.me.monthlyRent)} hint="Separate from meal cost" />
-        </Grid>
       </Grid>
 
       <Grid container spacing={2}>
