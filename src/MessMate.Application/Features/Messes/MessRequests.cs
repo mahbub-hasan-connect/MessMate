@@ -36,3 +36,7 @@ public sealed record UpdateMessSettingsRequest(
     TimeOnly MealCutoffTime,
     int RentNoticeDay,
     decimal LowBalanceThreshold);
+
+/// <summary>Body of "set a member's monthly rent".</summary>
+/// <param name="MonthlyRent">Room rent per month in BDT (0 or more).</param>
+public sealed record SetRentRequest(decimal MonthlyRent);

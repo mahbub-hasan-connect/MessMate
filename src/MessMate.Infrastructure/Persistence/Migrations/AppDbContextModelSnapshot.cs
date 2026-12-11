@@ -226,6 +226,49 @@ namespace MessMate.Infrastructure.Persistence.Migrations
                     b.ToTable("CatalogItems", (string)null);
                 });
 
+            modelBuilder.Entity("MessMate.Domain.Entities.Deposit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("MessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("MessMemberId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("MonthPeriodId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("RecordedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MessMemberId");
+
+                    b.HasIndex("MonthPeriodId");
+
+                    b.ToTable("Deposits", (string)null);
+                });
+
             modelBuilder.Entity("MessMate.Domain.Entities.EditPermission", b =>
                 {
                     b.Property<Guid>("Id")
@@ -778,6 +821,21 @@ namespace MessMate.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("MessId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MessMate.Domain.Entities.Deposit", b =>
+                {
+                    b.HasOne("MessMate.Domain.Entities.MessMember", null)
+                        .WithMany()
+                        .HasForeignKey("MessMemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MessMate.Domain.Entities.MonthPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("MonthPeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

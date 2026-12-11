@@ -99,4 +99,13 @@ public sealed class MessesController(MessService messService) : ControllerBase
         Guid memberId,
         CancellationToken cancellationToken) =>
         Ok(await messService.ActivateAsync(User.GetUserId(), messId, memberId, cancellationToken));
+
+    /// <summary>Sets a member's monthly room rent (Manager only).</summary>
+    [HttpPut("{messId:guid}/members/{memberId:guid}/rent")]
+    public async Task<ActionResult<MembershipResponse>> SetRent(
+        Guid messId,
+        Guid memberId,
+        SetRentRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(await messService.SetRentAsync(User.GetUserId(), messId, memberId, request, cancellationToken));
 }

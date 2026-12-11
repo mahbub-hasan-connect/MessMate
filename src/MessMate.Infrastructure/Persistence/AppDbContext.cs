@@ -55,6 +55,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     /// <summary>Lines of bazar entries.</summary>
     public DbSet<BazarLine> BazarLines => Set<BazarLine>();
 
+    /// <summary>Meal-fund deposits.</summary>
+    public DbSet<Deposit> Deposits => Set<Deposit>();
+
     /// <summary>The append-only change history.</summary>
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 

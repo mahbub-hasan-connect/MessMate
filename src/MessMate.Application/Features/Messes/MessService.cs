@@ -206,6 +206,18 @@ public sealed class MessService(
         CancellationToken cancellationToken = default) =>
         DecideAsync(userId, messId, memberId, member => member.Activate(NowUtc), cancellationToken);
 
+    /// <summary>
+    /// Sets a member's fixed monthly room rent (Manager only). Rent is kept apart from
+    /// the shared meal cost, so it never changes the meal rate.
+    /// </summary>
+    public Task<MembershipResponse> SetRentAsync(
+        Guid userId,
+        Guid messId,
+        Guid memberId,
+        SetRentRequest request,
+        CancellationToken cancellationToken = default) =>
+        DecideAsync(userId, messId, memberId, member => member.SetMonthlyRent(request.MonthlyRent), cancellationToken);
+
     // ---------------------------------------------------------------- Members
 
     /// <summary>
