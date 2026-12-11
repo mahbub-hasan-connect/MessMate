@@ -1,5 +1,6 @@
 using MessMate.Application.Common.Exceptions;
 using MessMate.Application.Features.Bazar;
+using MessMate.Application.Features.Dashboard;
 using MessMate.Application.Features.Deposits;
 using MessMate.Application.Features.Meals;
 using MessMate.Application.Features.Messes;
@@ -12,7 +13,8 @@ using MessMate.Tests.Application.Fakes;
 namespace MessMate.Tests.Application;
 
 /// <summary>
-/// A full November 2026 for a two-person mess, from meals and bazar to closing the month.
+/// A full November 2026 for a two-person mess, from meals and bazar to closing the month,
+/// and the dashboard built from it.
 /// Both the Manager and Alice move in on 1 Nov (Bangladesh time).
 /// </summary>
 public sealed class SettlementServiceTests
@@ -176,5 +178,37 @@ public sealed class SettlementServiceTests
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
             _settlementService.CloseMonthAsync(_aliceId, _messId, new CloseMonthRequest(2026, 11)));
+    }
+
+    [Fact]
+    public async Task Dashboard_ShowsMyNumbers_RentAndSpending()
+    {
+        await SetUpAsync();
+        await _messService.SetRentAsync(_managerId, _messId, _aliceMemberId, new SetRentRequest(3500));
+        await PlayNovemberAsync();
+        var dashboardService = new DashboardService(_messes, _months, _bazar, _settlementService, _mealService, _clock);
+
+        var d = await dashboardService.GetAsync(_aliceId, _messId, 2026, 11);
+
+        Assert.Equal("Green View Mess", d.MessName);
+        Assert.Equal(30m, d.MealRate);
+        Assert.Equal((60, 1200m, 3500m), (d.Me.Meals, d.Me.Balance, d.Me.MonthlyRent));
+        Assert.Null(d.MealsToday); // today is 1 Dec, not in November
+        Assert.Equal(new CategorySpend(ItemCategory.Grocery, 4500m), Assert.Single(d.BazarByCategory));
+        Assert.Equal(new DailySpend(new DateOnly(2026, 11, 25), 4500m), Assert.Single(d.DailyBazar));
+    }
+
+    [Fact]
+    public async Task Dashboard_CountsTodaysMeals_ForTheCurrentMonth()
+    {
+        await SetUpAsync();
+        _clock.SetLocal(new DateTime(2026, 11, 22, 9, 0, 0));
+        await _mealService.SetMealsAsync(_managerId, _messId,
+            new SetMealsRequest(_aliceMemberId, new DateOnly(2026, 11, 22), new DateOnly(2026, 11, 22), false, true, true, 1));
+        var dashboardService = new DashboardService(_messes, _months, _bazar, _settlementService, _mealService, _clock);
+
+        var d = await dashboardService.GetAsync(_managerId, _messId, 2026, 11);
+
+        Assert.Equal(6, d.MealsToday); // Manager 3 + Alice (lunch, dinner, 1 guest) 3
     }
 }
