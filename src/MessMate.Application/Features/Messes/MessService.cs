@@ -91,8 +91,8 @@ public sealed class MessService(
     }
 
     /// <summary>
-    /// Changes the Manager-controlled settings: meal cut-off time, rent notice day and
-    /// low-balance threshold (Manager only).
+    /// Changes the Manager-controlled settings: meal cut-off time, rent notice day,
+    /// low-balance threshold and the optional auto meal count (Manager only).
     /// </summary>
     public async Task<MessDetailsResponse> UpdateSettingsAsync(
         Guid userId,
@@ -103,7 +103,8 @@ public sealed class MessService(
         var mess = await messRepository.GetRequiredAsync(messId, cancellationToken);
         var manager = MessAccess.RequireManager(mess, userId);
 
-        mess.UpdateSettings(request.MealCutoffTime, request.RentNoticeDay, request.LowBalanceThreshold);
+        mess.UpdateSettings(
+            request.MealCutoffTime, request.RentNoticeDay, request.LowBalanceThreshold, request.AutoMealsPerDay);
         await messRepository.SaveChangesAsync(cancellationToken);
 
         return ToDetails(mess, manager);
@@ -291,6 +292,7 @@ public sealed class MessService(
         mess.MealCutoffTime,
         mess.RentNoticeDay,
         mess.LowBalanceThreshold,
+        mess.AutoMealsPerDay,
         RulesResponse.From(mess.CurrentRules),
         me.Role);
 }

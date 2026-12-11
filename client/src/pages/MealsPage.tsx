@@ -1,21 +1,29 @@
 import {
-  Alert, Box, Button, Card, CardContent, Checkbox, FormControlLabel, LinearProgress, MenuItem, Stack, Table, TableBody,
+  Alert, Box, Button, Card, CardContent, LinearProgress, MenuItem, Stack, Table, TableBody,
   TableCell, TableHead, TableRow, TextField, Typography,
 } from '@mui/material'
-import { useState } from 'react'
-import { mealApi } from '../api/endpoints'
+import { useEffect, useState } from 'react'
+import { mealApi, messApi } from '../api/endpoints'
 import { useApp } from '../auth/AppContext'
 import { todayIso } from '../format'
 import { useLoad } from '../useLoad'
 import { useMess } from '../useMess'
 
+type Message = { type: 'success' | 'error'; text: string } | null
+
 export function MealsPage() {
   const { messId, year, month } = useApp()
-  const { isManager } = useMess()
+  const { mess, isManager, reload: reloadMess } = useMess()
   const { data: board, error, reload } = useLoad(() => mealApi.board(messId!, year, month), [messId, year, month])
 
-  const [form, setForm] = useState({ memberId: '', from: todayIso(), to: todayIso(), breakfast: false, lunch: true, dinner: true, guestMeals: 0 })
-  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [form, setForm] = useState({ memberId: '', from: todayIso(), to: todayIso(), count: 2 })
+  const [message, setMessage] = useState<Message>(null)
+  const [autoMeals, setAutoMeals] = useState(0)
+  const [autoMessage, setAutoMessage] = useState<Message>(null)
+
+  useEffect(() => {
+    if (mess) setAutoMeals(mess.autoMealsPerDay)
+  }, [mess])
 
   const save = async () => {
     setMessage(null)
@@ -25,6 +33,23 @@ export function MealsPage() {
       await reload()
     } catch (e) {
       setMessage({ type: 'error', text: e instanceof Error ? e.message : 'Could not save meals.' })
+    }
+  }
+
+  const saveAutoMeals = async () => {
+    if (!mess) return
+    setAutoMessage(null)
+    try {
+      await messApi.updateSettings(messId!, {
+        mealCutoffTime: mess.mealCutoffTime,
+        rentNoticeDay: mess.rentNoticeDay,
+        lowBalanceThreshold: mess.lowBalanceThreshold,
+        autoMealsPerDay: autoMeals,
+      })
+      setAutoMessage({ type: 'success', text: autoMeals === 0 ? 'Auto count is off.' : `Auto count set to ${autoMeals}.` })
+      await Promise.all([reloadMess(), reload()])
+    } catch (e) {
+      setAutoMessage({ type: 'error', text: e instanceof Error ? e.message : 'Could not save the auto count.' })
     }
   }
 
@@ -42,10 +67,11 @@ export function MealsPage() {
       <Card variant="outlined">
         <CardContent>
           <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-            Change meals
+            Enter meals
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Everyone has 3 meals a day by default. You can change your own meals until the cut-off time the night before.
+            Enter how many meals were taken on a day (or a range of days). An entered count always wins over the
+            auto count. You can enter your own meals until the cut-off time the night before.
           </Typography>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' }, flexWrap: 'wrap' }}>
             {isManager && (
@@ -60,26 +86,53 @@ export function MealsPage() {
             )}
             <TextField size="small" type="date" label="From" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
             <TextField size="small" type="date" label="To" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
-            {(['breakfast', 'lunch', 'dinner'] as const).map((meal) => (
-              <FormControlLabel
-                key={meal}
-                control={<Checkbox checked={form[meal]} onChange={(e) => setForm({ ...form, [meal]: e.target.checked })} />}
-                label={meal[0].toUpperCase() + meal.slice(1)}
-              />
-            ))}
-            <TextField size="small" type="number" label="Guest meals" value={form.guestMeals} onChange={(e) => setForm({ ...form, guestMeals: Number(e.target.value) })} sx={{ width: 120 }} />
+            <TextField
+              size="small"
+              type="number"
+              label="Meals per day"
+              value={form.count}
+              onChange={(e) => setForm({ ...form, count: Number(e.target.value) })}
+              slotProps={{ htmlInput: { min: 0, max: 10 } }}
+              sx={{ width: 130 }}
+            />
             <Button variant="contained" onClick={save}>
               Save
             </Button>
           </Stack>
           {message && <Alert severity={message.type} sx={{ mt: 2 }}>{message.text}</Alert>}
+
+          {isManager && mess && (
+            <Box sx={{ mt: 3 }}>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                Optional auto count: meals charged on days nobody entered a count for (0 = off).
+              </Typography>
+              <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+                <TextField
+                  size="small"
+                  type="number"
+                  label="Auto meals per day"
+                  value={autoMeals}
+                  onChange={(e) => setAutoMeals(Number(e.target.value))}
+                  slotProps={{ htmlInput: { min: 0, max: 10 } }}
+                  sx={{ width: 160 }}
+                />
+                <Button variant="outlined" onClick={saveAutoMeals}>
+                  Save auto count
+                </Button>
+              </Stack>
+              {autoMessage && <Alert severity={autoMessage.type} sx={{ mt: 2 }}>{autoMessage.text}</Alert>}
+            </Box>
+          )}
         </CardContent>
       </Card>
 
       <Card variant="outlined">
         <CardContent>
           <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-            Meal board · {board.mealsToDate} meals so far ({board.totalMeals} planned for the whole month)
+            Meal board · {board.mealsToDate} meals so far ({board.totalMeals} for the whole month)
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            Bold = entered count, grey = auto count.
           </Typography>
           <Box sx={{ overflowX: 'auto' }}>
             <Table size="small">
@@ -106,10 +159,14 @@ export function MealsPage() {
                           <TableCell
                             key={day}
                             align="center"
-                            title={d ? `B${+d.breakfast} L${+d.lunch} D${+d.dinner} Guests ${d.guestMeals}` : 'Not living here'}
-                            sx={{ px: 0.5, color: !d ? 'text.disabled' : d.total === 0 ? 'error.main' : undefined }}
+                            title={!d ? 'Not living here' : d.isCustom ? 'Entered count' : 'Auto count'}
+                            sx={{
+                              px: 0.5,
+                              color: !d || !d.isCustom ? 'text.disabled' : undefined,
+                              fontWeight: d?.isCustom ? 700 : undefined,
+                            }}
                           >
-                            {d ? d.total : '·'}
+                            {d ? d.count : '·'}
                           </TableCell>
                         )
                       })}

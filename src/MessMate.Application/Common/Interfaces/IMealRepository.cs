@@ -7,7 +7,7 @@ public interface IMealRepository
 {
     /// <summary>
     /// The stored meal entries of a mess between two dates (inclusive), optionally for one member only.
-    /// Days without an entry are not returned — they count as the default (all meals on).
+    /// Days without an entry are not returned — they count as the mess's auto count (0 when off).
     /// </summary>
     Task<IReadOnlyList<MealEntry>> ListEntriesAsync(
         Guid messId,

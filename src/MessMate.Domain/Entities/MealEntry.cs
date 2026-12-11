@@ -3,15 +3,18 @@ using MessMate.Domain.Common;
 namespace MessMate.Domain.Entities;
 
 /// <summary>
-/// A member's meals for one day, stored only when the day differs from the default
-/// (all three meals on, no guests) — for example after turning meals off or adding guests.
+/// How many meals a member had on one day, entered by hand (a "custom" count).
 /// </summary>
 /// <remarks>
-/// Days with no entry count as <see cref="MealSelection.Default"/>. This keeps the table
-/// small: in a normal month only the changed days are stored, not every member × every day.
+/// Days with no entry count as the mess's <see cref="Mess.AutoMealsPerDay"/> (0 when the
+/// optional auto count is off). A stored entry always wins over the auto count, so only
+/// the days somebody actually entered are stored, not every member × every day.
 /// </remarks>
 public sealed class MealEntry : BaseEntity
 {
+    /// <summary>Most meals one member can have on one day (guests included).</summary>
+    public const int MaxMealsPerDay = 10;
+
     // Required by EF Core to rebuild the object from the database.
     private MealEntry()
     {
@@ -29,23 +32,23 @@ public sealed class MealEntry : BaseEntity
     /// <summary>The day (local date in the mess).</summary>
     public DateOnly Date { get; private set; }
 
-    /// <summary>Takes breakfast.</summary>
-    public bool Breakfast { get; private set; }
+    /// <summary>Number of meals that day (0 to <see cref="MaxMealsPerDay"/>).</summary>
+    public int Count { get; private set; }
 
-    /// <summary>Takes lunch.</summary>
-    public bool Lunch { get; private set; }
+    /// <summary>Checks a meal count is in range and returns it, so calls can be chained.</summary>
+    /// <exception cref="DomainException">When the count is below 0 or above <see cref="MaxMealsPerDay"/>.</exception>
+    public static int EnsureValidCount(int count)
+    {
+        if (count is < 0 or > MaxMealsPerDay)
+        {
+            throw new DomainException($"Meals per day must be between 0 and {MaxMealsPerDay}.");
+        }
 
-    /// <summary>Takes dinner.</summary>
-    public bool Dinner { get; private set; }
+        return count;
+    }
 
-    /// <summary>Guest meals charged to this member.</summary>
-    public int GuestMeals { get; private set; }
-
-    /// <summary>The day's meals as a value object.</summary>
-    public MealSelection Selection => new(Breakfast, Lunch, Dinner, GuestMeals);
-
-    /// <summary>Records a member's meals for a day in an open month.</summary>
-    public static MealEntry Create(Guid messMemberId, MonthPeriod month, DateOnly date, MealSelection selection)
+    /// <summary>Records a member's meal count for a day in an open month.</summary>
+    public static MealEntry Create(Guid messMemberId, MonthPeriod month, DateOnly date, int count)
     {
         ArgumentNullException.ThrowIfNull(month);
         month.EnsureOpen();
@@ -55,20 +58,18 @@ public sealed class MealEntry : BaseEntity
             throw new DomainException("The date does not belong to the given month.");
         }
 
-        var entry = new MealEntry
+        return new MealEntry
         {
             MessId = month.MessId,
             MessMemberId = messMemberId,
             MonthPeriodId = month.Id,
-            Date = date
+            Date = date,
+            Count = EnsureValidCount(count)
         };
-
-        entry.Apply(selection);
-        return entry;
     }
 
-    /// <summary>Changes the day's meals. The month must still be open.</summary>
-    public void Change(MonthPeriod month, MealSelection selection)
+    /// <summary>Changes the day's meal count. The month must still be open.</summary>
+    public void Change(MonthPeriod month, int count)
     {
         ArgumentNullException.ThrowIfNull(month);
 
@@ -78,17 +79,6 @@ public sealed class MealEntry : BaseEntity
         }
 
         month.EnsureOpen();
-        Apply(selection);
-    }
-
-    private void Apply(MealSelection selection)
-    {
-        ArgumentNullException.ThrowIfNull(selection);
-        selection.EnsureValid();
-
-        Breakfast = selection.Breakfast;
-        Lunch = selection.Lunch;
-        Dinner = selection.Dinner;
-        GuestMeals = selection.GuestMeals;
+        Count = EnsureValidCount(count);
     }
 }

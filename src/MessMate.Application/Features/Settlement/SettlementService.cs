@@ -14,7 +14,7 @@ namespace MessMate.Application.Features.Settlement;
 /// </summary>
 /// <remarks>
 /// Meal counts come from <see cref="MealService.GetBoardAsync"/>, so the settlement always
-/// counts meals exactly the way the meal board shows them (default 3 meals a day unless changed).
+/// counts meals exactly the way the meal board shows them (the entered count for a day, otherwise the mess's auto count).
 /// </remarks>
 public sealed class SettlementService(
     IMessRepository messRepository,

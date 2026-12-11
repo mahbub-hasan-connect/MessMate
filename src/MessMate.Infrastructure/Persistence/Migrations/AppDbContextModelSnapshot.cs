@@ -334,23 +334,14 @@ namespace MessMate.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<bool>("Breakfast")
-                        .HasColumnType("bit");
+                    b.Property<int>("Count")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
-
-                    b.Property<bool>("Dinner")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("GuestMeals")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("Lunch")
-                        .HasColumnType("bit");
 
                     b.Property<Guid>("MessId")
                         .HasColumnType("uniqueidentifier");
@@ -449,6 +440,9 @@ namespace MessMate.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AutoMealsPerDay")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");

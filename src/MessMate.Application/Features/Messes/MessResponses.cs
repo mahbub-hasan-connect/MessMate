@@ -33,6 +33,7 @@ public sealed record MessDetailsResponse(
     TimeOnly MealCutoffTime,
     int RentNoticeDay,
     decimal LowBalanceThreshold,
+    int AutoMealsPerDay,
     RulesResponse? CurrentRules,
     MemberRole MyRole);
 

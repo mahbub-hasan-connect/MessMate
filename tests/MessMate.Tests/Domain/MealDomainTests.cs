@@ -29,12 +29,26 @@ public sealed class MealDomainTests
         Assert.Equal(expected, mess.CanSelfServeMeals(new DateOnly(2026, 11, 24), nowLocal));
     }
 
-    [Fact]
-    public void MealSelection_Total_CountsEachMealAndGuests()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(10)]
+    public void MealEntry_CountInRange_IsStored(int count)
     {
-        Assert.Equal(3, MealSelection.Default.Total);
-        Assert.Equal(0, MealSelection.Off.Total);
-        Assert.Equal(4, new MealSelection(true, false, true, 2).Total);
+        var month = MonthPeriod.Open(Guid.NewGuid(), 2026, 11);
+
+        Assert.Equal(count, MealEntry.Create(Guid.NewGuid(), month, new DateOnly(2026, 11, 24), count).Count);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(11)]
+    public void MealEntry_CountOutOfRange_Throws(int count)
+    {
+        var month = MonthPeriod.Open(Guid.NewGuid(), 2026, 11);
+
+        Assert.Throws<DomainException>(
+            () => MealEntry.Create(Guid.NewGuid(), month, new DateOnly(2026, 11, 24), count));
     }
 
     [Fact]
@@ -43,7 +57,7 @@ public sealed class MealDomainTests
         var month = MonthPeriod.Open(Guid.NewGuid(), 2026, 11);
 
         Assert.Throws<DomainException>(
-            () => MealEntry.Create(Guid.NewGuid(), month, new DateOnly(2026, 12, 1), MealSelection.Off));
+            () => MealEntry.Create(Guid.NewGuid(), month, new DateOnly(2026, 12, 1), 0));
     }
 
     [Fact]

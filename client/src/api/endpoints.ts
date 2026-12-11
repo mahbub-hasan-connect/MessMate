@@ -2,7 +2,7 @@
 import { api } from './client'
 import type {
   Application, AuthResponse, BazarEntry, BazarMonth, Dashboard, DayMeals, DepositMonth,
-  ItemCategory, MealBoard, MeasureUnit, Member, MessDetails, MessSummary, ProfileRequest,
+  ItemCategory, MealBoard, MeasureUnit, Member, MessDetails, MessSettings, MessSummary, ProfileRequest,
 } from './types'
 
 const month = (year: number, m: number) => `year=${year}&month=${m}`
@@ -23,6 +23,8 @@ export const messApi = {
   mine: () => api<MessSummary[]>('/messes/mine'),
   details: (messId: string) => api<MessDetails>(`/messes/${messId}`),
   create: (name: string) => api<MessDetails>('/messes', { method: 'POST', body: { name } }),
+  updateSettings: (messId: string, settings: MessSettings) =>
+    api<MessDetails>(`/messes/${messId}/settings`, { method: 'PUT', body: settings }),
   join: (joinCode: string) =>
     api('/messes/join', { method: 'POST', body: { joinCode, acceptedRulesVersion: null } }),
   members: (messId: string) => api<Member[]>(`/messes/${messId}/members`),
@@ -43,10 +45,8 @@ export const dashboardApi = {
 
 export const mealApi = {
   board: (messId: string, year: number, m: number) => api<MealBoard>(`/messes/${messId}/meals?${month(year, m)}`),
-  set: (
-    messId: string,
-    body: { memberId: string | null; from: string; to: string; breakfast: boolean; lunch: boolean; dinner: boolean; guestMeals: number },
-  ) => api<DayMeals[]>(`/messes/${messId}/meals`, { method: 'PUT', body }),
+  set: (messId: string, body: { memberId: string | null; from: string; to: string; count: number }) =>
+    api<DayMeals[]>(`/messes/${messId}/meals`, { method: 'PUT', body }),
 }
 
 export interface NewBazarLine {

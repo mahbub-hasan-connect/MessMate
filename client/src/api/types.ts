@@ -37,7 +37,18 @@ export interface MessDetails {
   messId: string
   name: string
   joinCode: string | null
+  mealCutoffTime: string
+  rentNoticeDay: number
+  lowBalanceThreshold: number
+  autoMealsPerDay: number
   myRole: MemberRole
+}
+
+export interface MessSettings {
+  mealCutoffTime: string
+  rentNoticeDay: number
+  lowBalanceThreshold: number
+  autoMealsPerDay: number
 }
 
 export interface Member {
@@ -58,11 +69,9 @@ export interface Application {
 
 export interface DayMeals {
   date: string
-  breakfast: boolean
-  lunch: boolean
-  dinner: boolean
-  guestMeals: number
-  total: number
+  count: number
+  /** True when someone entered the count; false when it is the mess's auto count. */
+  isCustom: boolean
 }
 
 export interface MealBoard {

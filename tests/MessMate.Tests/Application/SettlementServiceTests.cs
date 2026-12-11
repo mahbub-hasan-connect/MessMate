@@ -67,17 +67,21 @@ public sealed class SettlementServiceTests
         await _messService.ActivateAsync(_managerId, _messId, application.MemberId);
         _aliceMemberId = application.MemberId;
         _managerMemberId = (await _messes.FindByIdAsync(_messId))!.Manager!.Id;
+
+        // Auto count: 2 meals a day for anyone who did not enter a count.
+        await _messService.UpdateSettingsAsync(
+            _managerId, _messId, new UpdateMessSettingsRequest(new TimeOnly(22, 0), 6, 0, 2));
     }
 
     /// <summary>
-    /// November: Manager eats 3 meals × 30 days = 90; Alice is away 21–30 Nov, so 60.
+    /// November: Manager eats 2 meals × 30 days = 60; Alice is away 21–30 Nov (0 entered), so 40.
     /// Alice buys ৳4500 of rice (approved). Deposits: Manager ৳2000, Alice ৳3000.
-    /// Meal rate = 4500 ÷ 150 = ৳30.
+    /// Meal rate = 4500 ÷ 100 = ৳45.
     /// </summary>
     private async Task PlayNovemberAsync(bool approveBazar = true)
     {
         await _mealService.SetMealsAsync(_managerId, _messId,
-            new SetMealsRequest(_aliceMemberId, new DateOnly(2026, 11, 21), new DateOnly(2026, 11, 30), false, false, false, 0));
+            new SetMealsRequest(_aliceMemberId, new DateOnly(2026, 11, 21), new DateOnly(2026, 11, 30), 0));
 
         _clock.SetLocal(new DateTime(2026, 11, 25, 12, 0, 0));
         var entry = await _bazarService.CreateAsync(_aliceId, _messId, new CreateBazarRequest(null, new DateOnly(2026, 11, 25), null,
@@ -102,15 +106,15 @@ public sealed class SettlementServiceTests
         var s = await _settlementService.GetAsync(_aliceId, _messId, 2026, 11);
 
         Assert.Equal(4500m, s.TotalBazar);
-        Assert.Equal(150, s.TotalMeals);
-        Assert.Equal(30m, s.MealRate);
+        Assert.Equal(100, s.TotalMeals);
+        Assert.Equal(45m, s.MealRate);
         Assert.Equal(5000m, s.TotalDeposits);
         Assert.Equal(500m, s.CashInHand);
 
         var manager = s.Members.Single(m => m.MemberId == _managerMemberId);
         var alice = s.Members.Single(m => m.MemberId == _aliceMemberId);
-        Assert.Equal((90, 2700m, -700m), (manager.Meals, manager.MealCost, manager.Balance));
-        Assert.Equal((60, 1800m, 1200m), (alice.Meals, alice.MealCost, alice.Balance));
+        Assert.Equal((60, 2700m, -700m), (manager.Meals, manager.MealCost, manager.Balance));
+        Assert.Equal((40, 1800m, 1200m), (alice.Meals, alice.MealCost, alice.Balance));
     }
 
     [Fact]
@@ -121,7 +125,7 @@ public sealed class SettlementServiceTests
 
         var s = await _settlementService.GetAsync(_managerId, _messId, 2026, 11);
 
-        Assert.Equal(60, s.TotalMeals); // 2 members × 3 meals × 10 days (1–10 Nov)
+        Assert.Equal(40, s.TotalMeals); // 2 members × 2 auto meals × 10 days (1–10 Nov)
     }
 
     [Fact]
@@ -148,14 +152,14 @@ public sealed class SettlementServiceTests
         var closed = await _settlementService.CloseMonthAsync(_managerId, _messId, new CloseMonthRequest(2026, 11));
 
         Assert.Equal(MonthStatus.Closed, closed.Status);
-        Assert.Equal(30m, (await _months.FindAsync(_messId, 2026, 11))!.MealRate);
+        Assert.Equal(45m, (await _months.FindAsync(_messId, 2026, 11))!.MealRate);
         Assert.Contains(_audit.Entries, e => e.Action == "MonthClosed");
 
         // Records of a closed month can no longer change.
         await Assert.ThrowsAsync<DomainException>(() => _depositService.RecordAsync(
             _managerId, _messId, new RecordDepositRequest(_aliceMemberId, 100, new DateOnly(2026, 11, 30), null)));
         await Assert.ThrowsAsync<DomainException>(() => _mealService.SetMealsAsync(_managerId, _messId,
-            new SetMealsRequest(_aliceMemberId, new DateOnly(2026, 11, 30), new DateOnly(2026, 11, 30), true, true, true, 0)));
+            new SetMealsRequest(_aliceMemberId, new DateOnly(2026, 11, 30), new DateOnly(2026, 11, 30), 2)));
         await Assert.ThrowsAsync<DomainException>(() =>
             _settlementService.CloseMonthAsync(_managerId, _messId, new CloseMonthRequest(2026, 11)));
     }
@@ -191,8 +195,8 @@ public sealed class SettlementServiceTests
         var d = await dashboardService.GetAsync(_aliceId, _messId, 2026, 11);
 
         Assert.Equal("Green View Mess", d.MessName);
-        Assert.Equal(30m, d.MealRate);
-        Assert.Equal((60, 1200m, 3500m), (d.Me.Meals, d.Me.Balance, d.Me.MonthlyRent));
+        Assert.Equal(45m, d.MealRate);
+        Assert.Equal((40, 1200m, 3500m), (d.Me.Meals, d.Me.Balance, d.Me.MonthlyRent));
         Assert.Null(d.MealsToday); // today is 1 Dec, not in November
         Assert.Equal(new CategorySpend(ItemCategory.Grocery, 4500m), Assert.Single(d.BazarByCategory));
         Assert.Equal(new DailySpend(new DateOnly(2026, 11, 25), 4500m), Assert.Single(d.DailyBazar));
@@ -204,11 +208,11 @@ public sealed class SettlementServiceTests
         await SetUpAsync();
         _clock.SetLocal(new DateTime(2026, 11, 22, 9, 0, 0));
         await _mealService.SetMealsAsync(_managerId, _messId,
-            new SetMealsRequest(_aliceMemberId, new DateOnly(2026, 11, 22), new DateOnly(2026, 11, 22), false, true, true, 1));
+            new SetMealsRequest(_aliceMemberId, new DateOnly(2026, 11, 22), new DateOnly(2026, 11, 22), 3));
         var dashboardService = new DashboardService(_messes, _months, _bazar, _settlementService, _mealService, _clock);
 
         var d = await dashboardService.GetAsync(_managerId, _messId, 2026, 11);
 
-        Assert.Equal(6, d.MealsToday); // Manager 3 + Alice (lunch, dinner, 1 guest) 3
+        Assert.Equal(5, d.MealsToday); // Manager 2 (auto) + Alice 3 (entered)
     }
 }

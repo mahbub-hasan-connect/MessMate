@@ -1,3 +1,4 @@
+using System.Globalization;
 using MessMate.Application.Common;
 using MessMate.Application.Common.Exceptions;
 using MessMate.Application.Common.Interfaces;
@@ -8,7 +9,9 @@ using MessMate.Domain.Enums;
 namespace MessMate.Application.Features.Meals;
 
 /// <summary>
-/// Meal on/off, guest meals and the monthly meal board (FR-MEAL-01 to 05, FR-PERM-02).
+/// Daily meal counts and the monthly meal board (FR-MEAL-01 to 05, FR-PERM-02).
+/// A day counts the entered (custom) count if there is one, otherwise the mess's
+/// optional auto count (<see cref="Mess.AutoMealsPerDay"/>, 0 when off).
 /// </summary>
 /// <remarks>
 /// Who may change a day's meals:
@@ -35,8 +38,8 @@ public sealed class MealService(
     public const int MaxDaysAhead = 90;
 
     /// <summary>
-    /// Sets one member's meals for every day in a range — the single operation behind
-    /// "meal off", "meal on" and "add guests".
+    /// Sets one member's meal count for every day in a range — the single operation behind
+    /// entering meals (a count of 0 means no meals that day).
     /// </summary>
     /// <returns>The resulting meals for each day in the range.</returns>
     public async Task<IReadOnlyList<DayMealsResponse>> SetMealsAsync(
@@ -51,8 +54,7 @@ public sealed class MealService(
 
         var nowLocal = LocalTime.Now(timeProvider);
         var nowUtc = timeProvider.GetUtcNow().UtcDateTime;
-        var selection = new MealSelection(request.Breakfast, request.Lunch, request.Dinner, request.GuestMeals)
-            .EnsureValid();
+        var count = MealEntry.EnsureValidCount(request.Count);
 
         EnsureValidRange(request.From, request.To, DateOnly.FromDateTime(nowLocal));
         EnsureWithinMembership(target, request.From, request.To);
@@ -70,41 +72,42 @@ public sealed class MealService(
             month.EnsureOpen();
 
             var entry = existing.GetValueOrDefault(date);
-            var before = entry?.Selection ?? MealSelection.Default;
 
-            if (before != selection)
+            // An entered count is always stored (even when it equals the auto count), so it
+            // stays marked as custom and keeps winning if the Manager later changes the auto count.
+            if (entry is null)
             {
-                if (entry is null)
-                {
-                    entry = MealEntry.Create(target.Id, month, date, selection);
-                    mealRepository.AddEntry(entry);
-                }
-                else
-                {
-                    entry.Change(month, selection);
-                }
-
-                auditLog.Add(AuditLog.Record(
-                    messId,
-                    userId,
-                    nameof(MealEntry),
-                    entry.Id,
-                    "MealsChanged",
-                    $"{targetName}, {date:yyyy-MM-dd}: {before}",
-                    $"{targetName}, {date:yyyy-MM-dd}: {selection}",
-                    nowUtc));
+                entry = MealEntry.Create(target.Id, month, date, count);
+                mealRepository.AddEntry(entry);
+                AuditChange(entry, $"auto {mess.AutoMealsPerDay}");
+            }
+            else if (entry.Count != count)
+            {
+                var before = entry.Count;
+                entry.Change(month, count);
+                AuditChange(entry, before.ToString(CultureInfo.InvariantCulture));
             }
 
-            result.Add(DayMealsResponse.From(date, selection));
+            result.Add(new DayMealsResponse(date, count, IsCustom: true));
         }
 
         await mealRepository.SaveChangesAsync(cancellationToken);
         return result;
+
+        void AuditChange(MealEntry entry, string before) => auditLog.Add(AuditLog.Record(
+            messId,
+            userId,
+            nameof(MealEntry),
+            entry.Id,
+            "MealsChanged",
+            $"{targetName}, {entry.Date:yyyy-MM-dd}: {before}",
+            $"{targetName}, {entry.Date:yyyy-MM-dd}: {entry.Count}",
+            nowUtc));
     }
 
     /// <summary>
     /// The month's meal board: every member who lived in the mess that month, their meals per
-    /// day (stored changes, or the default of all three meals), and totals. Any active member may view it.
+    /// day (the entered count, or the auto count), and totals. Any active member may view it.
     /// </summary>
     public async Task<MealBoardResponse> GetBoardAsync(
         Guid userId,
@@ -152,17 +155,17 @@ public sealed class MealService(
                 var days = new List<DayMealsResponse>();
                 for (var date = r.From; date <= r.To; date = date.AddDays(1))
                 {
-                    var selection = entries.TryGetValue((r.Member.Id, date), out var entry)
-                        ? entry.Selection
-                        : MealSelection.Default;
-                    days.Add(DayMealsResponse.From(date, selection));
+                    // A stored (custom) count always wins; otherwise the mess's auto count (0 when off).
+                    days.Add(entries.TryGetValue((r.Member.Id, date), out var entry)
+                        ? new DayMealsResponse(date, entry.Count, IsCustom: true)
+                        : new DayMealsResponse(date, mess.AutoMealsPerDay, IsCustom: false));
                 }
 
                 return new MemberMealsRow(
                     r.Member.Id,
                     names[r.Member.UserId],
-                    days.Sum(d => d.Total),
-                    days.Where(d => d.Date <= today).Sum(d => d.Total),
+                    days.Sum(d => d.Count),
+                    days.Where(d => d.Date <= today).Sum(d => d.Count),
                     days);
             })
             .ToList();

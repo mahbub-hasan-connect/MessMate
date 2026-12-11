@@ -78,7 +78,7 @@ public sealed class DashboardService(
         }
 
         var board = await mealService.GetBoardAsync(userId, messId, year, month, cancellationToken);
-        return board.Members.SelectMany(m => m.Days).Where(d => d.Date == today).Sum(d => d.Total);
+        return board.Members.SelectMany(m => m.Days).Where(d => d.Date == today).Sum(d => d.Count);
     }
 
     // Category totals come from bazar lines, because one bazar trip usually mixes categories.

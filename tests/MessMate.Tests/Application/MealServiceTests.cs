@@ -67,25 +67,34 @@ public sealed class MealServiceTests
         new ProfileService(_profiles).SubmitAsync(userId, new SubmitProfileRequest(
             name, "+8801711111111", "Dhaka", "Guardian", "+8801722222222", "Emergency", "+8801733333333", null));
 
-    private static SetMealsRequest Off(DateOnly from, DateOnly to, Guid? memberId = null) =>
-        new(memberId, from, to, false, false, false, 0);
+    private static SetMealsRequest Meals(DateOnly from, DateOnly to, int count, Guid? memberId = null) =>
+        new(memberId, from, to, count);
 
-    private async Task<int> DayTotalAsync(Guid memberId, DateOnly date)
+    private static SetMealsRequest Off(DateOnly from, DateOnly to, Guid? memberId = null) =>
+        Meals(from, to, 0, memberId);
+
+    private Task SetAutoMealsAsync(int autoMealsPerDay) =>
+        _messService.UpdateSettingsAsync(
+            _managerId, _messId, new UpdateMessSettingsRequest(new TimeOnly(22, 0), 6, 0, autoMealsPerDay));
+
+    private async Task<DayMealsResponse> DayAsync(Guid memberId, DateOnly date)
     {
         var board = await _mealService.GetBoardAsync(_managerId, _messId, date.Year, date.Month);
-        return board.Members.Single(m => m.MemberId == memberId).Days.Single(d => d.Date == date).Total;
+        return board.Members.Single(m => m.MemberId == memberId).Days.Single(d => d.Date == date);
     }
+
+    private async Task<int> DayTotalAsync(Guid memberId, DateOnly date) => (await DayAsync(memberId, date)).Count;
 
     // ------------------------------------------------------------------ Self-service and cut-off
 
     [Fact]
-    public async Task MemberTurnsOffTomorrow_BeforeCutoff_Succeeds()
+    public async Task MemberSetsTomorrow_BeforeCutoff_Succeeds()
     {
         await SetUpMessAsync();
 
-        await _mealService.SetMealsAsync(_aliceId, _messId, Off(Tomorrow, Tomorrow));
+        await _mealService.SetMealsAsync(_aliceId, _messId, Meals(Tomorrow, Tomorrow, 3));
 
-        Assert.Equal(0, await DayTotalAsync(_aliceMemberId, Tomorrow));
+        Assert.Equal(3, await DayTotalAsync(_aliceMemberId, Tomorrow));
     }
 
     [Fact]
@@ -121,9 +130,9 @@ public sealed class MealServiceTests
     {
         await SetUpMessAsync();
 
-        await _mealService.SetMealsAsync(_managerId, _messId, Off(Today, Today, _aliceMemberId));
+        await _mealService.SetMealsAsync(_managerId, _messId, Meals(Today, Today, 2, _aliceMemberId));
 
-        Assert.Equal(0, await DayTotalAsync(_aliceMemberId, Today));
+        Assert.Equal(2, await DayTotalAsync(_aliceMemberId, Today));
     }
 
     [Fact]
@@ -131,33 +140,41 @@ public sealed class MealServiceTests
     {
         await SetUpMessAsync();
         await _messService.UpdateSettingsAsync(
-            _managerId, _messId, new UpdateMessSettingsRequest(new TimeOnly(20, 0), 6, 0));
+            _managerId, _messId, new UpdateMessSettingsRequest(new TimeOnly(20, 0), 6, 0, 0));
         _clock.SetLocal(new DateTime(2026, 11, 23, 21, 0, 0));
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(
             () => _mealService.SetMealsAsync(_aliceId, _messId, Off(Tomorrow, Tomorrow)));
     }
 
-    // ------------------------------------------------------------------ Guests, validation
+    // ------------------------------------------------------------------ Validation
 
-    [Fact]
-    public async Task GuestMeals_AreAddedToTheMembersTotal()
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(11)]
+    public async Task CountOutOfRange_Throws(int count)
     {
         await SetUpMessAsync();
 
-        await _mealService.SetMealsAsync(
-            _aliceId, _messId, new SetMealsRequest(null, Tomorrow, Tomorrow, true, true, true, 2));
-
-        Assert.Equal(5, await DayTotalAsync(_aliceMemberId, Tomorrow));
+        await Assert.ThrowsAsync<DomainException>(
+            () => _mealService.SetMealsAsync(_aliceId, _messId, Meals(Tomorrow, Tomorrow, count)));
     }
 
     [Fact]
-    public async Task TooManyGuestMeals_Throws()
+    public async Task AutoMealsOutOfRange_Throws()
     {
         await SetUpMessAsync();
 
-        await Assert.ThrowsAsync<DomainException>(() => _mealService.SetMealsAsync(
-            _aliceId, _messId, new SetMealsRequest(null, Tomorrow, Tomorrow, true, true, true, 21)));
+        await Assert.ThrowsAsync<DomainException>(() => SetAutoMealsAsync(11));
+    }
+
+    [Fact]
+    public async Task OnlyTheManager_CanSetTheAutoCount()
+    {
+        await SetUpMessAsync();
+
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => _messService.UpdateSettingsAsync(
+            _aliceId, _messId, new UpdateMessSettingsRequest(new TimeOnly(22, 0), 6, 0, 2)));
     }
 
     [Fact]
@@ -181,23 +198,52 @@ public sealed class MealServiceTests
     // ------------------------------------------------------------------ Board
 
     [Fact]
-    public async Task Board_CountsAllMealsOnByDefault()
+    public async Task Board_AutoCountOff_CountsZeroForDaysWithoutEntry()
     {
         await SetUpMessAsync();
 
         var board = await _mealService.GetBoardAsync(_aliceId, _messId, 2026, 11);
 
-        // 23–30 Nov = 8 days × 3 meals for each of 2 members; up to today = 1 day × 3.
+        // 23–30 Nov for 2 members, nobody entered anything and the auto count is off (default).
         Assert.Equal(2, board.Members.Count);
-        Assert.Equal(48, board.TotalMeals);
-        Assert.Equal(6, board.MealsToDate);
+        Assert.Equal(0, board.TotalMeals);
+        Assert.All(board.Members.SelectMany(m => m.Days), d => Assert.Equal((0, false), (d.Count, d.IsCustom)));
         Assert.Equal("Manager", board.Members[0].FullName); // Manager listed first
     }
 
     [Fact]
-    public async Task Board_SpanningMealOffRange_ReducesTotals()
+    public async Task Board_AutoCountSet_CountsItForDaysWithoutEntry()
     {
         await SetUpMessAsync();
+        await SetAutoMealsAsync(2);
+
+        var board = await _mealService.GetBoardAsync(_aliceId, _messId, 2026, 11);
+
+        // 23–30 Nov = 8 days × 2 meals for each of 2 members; up to today = 1 day × 2 each.
+        Assert.Equal(32, board.TotalMeals);
+        Assert.Equal(4, board.MealsToDate);
+    }
+
+    [Fact]
+    public async Task CustomCount_OverridesAutoCount_EvenAfterAutoChanges()
+    {
+        await SetUpMessAsync();
+        await SetAutoMealsAsync(2);
+
+        await _mealService.SetMealsAsync(_aliceId, _messId, Meals(Tomorrow, Tomorrow, 3));
+        await SetAutoMealsAsync(1);
+
+        Assert.Equal(new DayMealsResponse(Tomorrow, 3, IsCustom: true), await DayAsync(_aliceMemberId, Tomorrow));
+        Assert.Equal(
+            new DayMealsResponse(Tomorrow.AddDays(1), 1, IsCustom: false),
+            await DayAsync(_aliceMemberId, Tomorrow.AddDays(1)));
+    }
+
+    [Fact]
+    public async Task Board_SpanningZeroRange_ReducesTotals()
+    {
+        await SetUpMessAsync();
+        await SetAutoMealsAsync(3);
 
         await _mealService.SetMealsAsync(_aliceId, _messId, Off(Tomorrow, Tomorrow.AddDays(2)));
         var board = await _mealService.GetBoardAsync(_aliceId, _messId, 2026, 11);
@@ -212,9 +258,8 @@ public sealed class MealServiceTests
     {
         await SetUpMessAsync();
 
-        await _mealService.SetMealsAsync(_aliceId, _messId, Off(Tomorrow, Tomorrow.AddDays(1)));
-        await _mealService.SetMealsAsync(
-            _aliceId, _messId, new SetMealsRequest(null, Tomorrow.AddDays(2), Tomorrow.AddDays(2), true, true, true, 0));
+        await _mealService.SetMealsAsync(_aliceId, _messId, Meals(Tomorrow, Tomorrow.AddDays(1), 2));
+        await _mealService.SetMealsAsync(_aliceId, _messId, Meals(Tomorrow, Tomorrow.AddDays(1), 2)); // same again
 
         Assert.Equal(2, _audit.Entries.Count(e => e.Action == "MealsChanged"));
     }
@@ -238,8 +283,8 @@ public sealed class MealServiceTests
             _aliceId, _messId, new RequestPermissionRequest(PermissionArea.Meals, "Fix today's count"));
         await _permissionService.GrantAsync(_managerId, _messId, request.PermissionId, new GrantPermissionRequest(null));
 
-        await _mealService.SetMealsAsync(_aliceId, _messId, Off(Today, Today, _managerMemberId));
-        Assert.Equal(0, await DayTotalAsync(_managerMemberId, Today));
+        await _mealService.SetMealsAsync(_aliceId, _messId, Meals(Today, Today, 1, _managerMemberId));
+        Assert.Equal(1, await DayTotalAsync(_managerMemberId, Today));
 
         await _permissionService.RevokeAsync(_managerId, _messId, request.PermissionId);
         await Assert.ThrowsAsync<ForbiddenAccessException>(

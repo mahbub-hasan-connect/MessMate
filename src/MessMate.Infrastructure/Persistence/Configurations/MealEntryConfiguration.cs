@@ -32,6 +32,5 @@ internal sealed class MealEntryConfiguration : IEntityTypeConfiguration<MealEntr
             .OnDelete(DeleteBehavior.Restrict);
 
         // MessId is a plain indexed copy (no foreign key) for the same multiple-cascade reason.
-        builder.Ignore(e => e.Selection);
     }
 }

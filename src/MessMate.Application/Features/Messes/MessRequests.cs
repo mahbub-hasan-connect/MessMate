@@ -28,14 +28,18 @@ public sealed record ApplyToJoinRequest(
 /// <param name="Note">Optional when approving; required when rejecting (the reason).</param>
 public sealed record MembershipDecisionRequest(string? Note);
 
-/// <summary>The Manager-controlled mess settings (all three are sent together).</summary>
+/// <summary>The Manager-controlled mess settings (all are sent together).</summary>
 /// <param name="MealCutoffTime">Latest local time to change the next day's meals, e.g. "22:00:00".</param>
 /// <param name="RentNoticeDay">Day of the month (1–28) when the rent notice is sent.</param>
 /// <param name="LowBalanceThreshold">Meal balance (৳) below which a warning is sent.</param>
+/// <param name="AutoMealsPerDay">
+/// Optional auto count: meals charged on days nobody entered a count for (0 = off, up to 10).
+/// </param>
 public sealed record UpdateMessSettingsRequest(
     TimeOnly MealCutoffTime,
     int RentNoticeDay,
-    decimal LowBalanceThreshold);
+    decimal LowBalanceThreshold,
+    [Range(0, 10)] int AutoMealsPerDay);
 
 /// <summary>Body of "set a member's monthly rent".</summary>
 /// <param name="MonthlyRent">Room rent per month in BDT (0 or more).</param>

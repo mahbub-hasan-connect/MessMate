@@ -47,6 +47,12 @@ public sealed class Mess : BaseEntity
     /// <summary>Meal balance below which a low-balance warning is sent (FR-NOTIF-01).</summary>
     public decimal LowBalanceThreshold { get; private set; }
 
+    /// <summary>
+    /// Optional auto count: meals charged for a day nobody entered a count for.
+    /// 0 (the default) means off, so only entered counts are charged.
+    /// </summary>
+    public int AutoMealsPerDay { get; private set; }
+
     /// <summary>All memberships of this mess, including past and pending ones.</summary>
     public IReadOnlyCollection<MessMember> Members => _members.AsReadOnly();
 
@@ -97,7 +103,8 @@ public sealed class Mess : BaseEntity
     /// <param name="mealCutoffTime">Latest time to turn off the next day's meals.</param>
     /// <param name="rentNoticeDay">Day of month (1–28) to send the rent notice.</param>
     /// <param name="lowBalanceThreshold">Balance that triggers a low-balance warning.</param>
-    public void UpdateSettings(TimeOnly mealCutoffTime, int rentNoticeDay, decimal lowBalanceThreshold)
+    /// <param name="autoMealsPerDay">Meals charged on days with no entered count (0 = off).</param>
+    public void UpdateSettings(TimeOnly mealCutoffTime, int rentNoticeDay, decimal lowBalanceThreshold, int autoMealsPerDay)
     {
         // Why 28: every month has at least 28 days, so the notice is never skipped in February.
         if (rentNoticeDay is < 1 or > 28)
@@ -106,10 +113,12 @@ public sealed class Mess : BaseEntity
         }
 
         var validThreshold = Guard.NotNegative(lowBalanceThreshold, "Low-balance threshold");
+        var validAutoMeals = MealEntry.EnsureValidCount(autoMealsPerDay);
 
         MealCutoffTime = mealCutoffTime;
         RentNoticeDay = rentNoticeDay;
         LowBalanceThreshold = validThreshold;
+        AutoMealsPerDay = validAutoMeals;
     }
 
     /// <summary>

@@ -120,6 +120,17 @@ public sealed class MessMembershipTests
     {
         var mess = Mess.Create("Green View Mess", FounderId, Now);
 
-        Assert.Throws<DomainException>(() => mess.UpdateSettings(new TimeOnly(22, 0), day, 0));
+        Assert.Throws<DomainException>(() => mess.UpdateSettings(new TimeOnly(22, 0), day, 0, 0));
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(11)]
+    public void UpdateSettings_AutoMealsOutOfRange_Throws(int autoMeals)
+    {
+        var mess = Mess.Create("Green View Mess", FounderId, Now);
+
+        Assert.Throws<DomainException>(() => mess.UpdateSettings(new TimeOnly(22, 0), 6, 0, autoMeals));
+        Assert.Equal(0, mess.AutoMealsPerDay); // unchanged, still off
     }
 }
