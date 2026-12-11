@@ -13,4 +13,7 @@ public interface IMonthRepository
 
     /// <summary>Marks a newly opened month to be inserted on the next save.</summary>
     void Add(MonthPeriod month);
+
+    /// <summary>Saves all pending changes, including audit log rows.</summary>
+    Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }

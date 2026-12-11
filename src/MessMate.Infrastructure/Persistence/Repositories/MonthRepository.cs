@@ -19,4 +19,7 @@ internal sealed class MonthRepository(AppDbContext dbContext) : IMonthRepository
 
     /// <inheritdoc />
     public void Add(MonthPeriod month) => dbContext.MonthPeriods.Add(month);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
+        dbContext.SaveChangesAsync(cancellationToken);
 }

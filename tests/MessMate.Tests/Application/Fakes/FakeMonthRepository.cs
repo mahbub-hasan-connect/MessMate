@@ -15,4 +15,6 @@ internal sealed class FakeMonthRepository : IMonthRepository
         Task.FromResult(_months.SingleOrDefault(m => m.Id == monthPeriodId));
 
     public void Add(MonthPeriod month) => _months.Add(month);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 }

@@ -70,4 +70,19 @@ public sealed class MonthPeriod : BaseEntity
             throw new DomainException($"{FirstDay:MMMM yyyy} is closed, so its records can no longer be changed.");
         }
     }
+
+    /// <summary>
+    /// Closes the month after settlement. From now on its meals, bazar and deposits
+    /// cannot change, and the meal rate is fixed.
+    /// </summary>
+    /// <param name="mealRate">The final meal rate (BDT per meal).</param>
+    /// <param name="nowUtc">The current time (UTC).</param>
+    public void Close(decimal mealRate, DateTime nowUtc)
+    {
+        EnsureOpen();
+
+        MealRate = Guard.NotNegative(mealRate, "Meal rate");
+        Status = MonthStatus.Closed;
+        ClosedAtUtc = nowUtc;
+    }
 }

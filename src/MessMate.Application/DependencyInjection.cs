@@ -5,6 +5,7 @@ using MessMate.Application.Features.Meals;
 using MessMate.Application.Features.Messes;
 using MessMate.Application.Features.Permissions;
 using MessMate.Application.Features.Profiles;
+using MessMate.Application.Features.Settlement;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MessMate.Application;
@@ -28,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<CatalogService>();
         services.AddScoped<BazarService>();
         services.AddScoped<DepositService>();
+        services.AddScoped<SettlementService>();
 
         // More use-case services are added here as later days add features
         // (membership, meals, bazar, ...).
