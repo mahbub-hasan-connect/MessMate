@@ -2,7 +2,7 @@
 import { api } from './client'
 import type {
   Application, AuthResponse, BazarEntry, BazarMonth, BillCategory, BillMonth, Dashboard, DayMeals, DepositMonth,
-  ItemCategory, MealBoard, MeasureUnit, Member, MemberBillsRow, MessDetails, MessSettings, MessSummary, MyBills, ProfileRequest,
+  ItemCategory, MealBoard, MeasureUnit, Member, MemberBillsRow, MessDetails, MessSettings, MessSummary, MyBills, MyDashboard, ProfileRequest,
 } from './types'
 
 const month = (year: number, m: number) => `year=${year}&month=${m}`
@@ -39,6 +39,7 @@ export const messApi = {
 
 export const dashboardApi = {
   get: (messId: string, year: number, m: number) => api<Dashboard>(`/messes/${messId}/dashboard?${month(year, m)}`),
+  mine: (messId: string, year: number, m: number) => api<MyDashboard>(`/messes/${messId}/dashboard/me?${month(year, m)}`),
   closeMonth: (messId: string, year: number, m: number) =>
     api(`/messes/${messId}/settlement/close`, { method: 'POST', body: { year, month: m } }),
 }

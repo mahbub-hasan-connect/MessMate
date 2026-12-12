@@ -25,7 +25,11 @@ public sealed class SettlementService(
     IAuditLogRepository auditLog,
     TimeProvider timeProvider)
 {
-    /// <summary>The settlement of a month. Any active member may view it.</summary>
+    /// <summary>
+    /// The settlement of a month. Any active member may view it, but only the Manager sees
+    /// every member's row; a normal member gets only their own row (the mess totals and meal
+    /// rate are the same for both).
+    /// </summary>
     public async Task<SettlementResponse> GetAsync(
         Guid userId,
         Guid messId,
@@ -34,9 +38,12 @@ public sealed class SettlementService(
         CancellationToken cancellationToken = default)
     {
         var mess = await messRepository.GetRequiredAsync(messId, cancellationToken);
-        MessAccess.RequireActiveMember(mess, userId);
+        var me = MessAccess.RequireActiveMember(mess, userId);
 
-        return await BuildAsync(userId, messId, year, month, cancellationToken);
+        var settlement = await BuildAsync(userId, messId, year, month, cancellationToken);
+        return me.Role == MemberRole.Manager
+            ? settlement
+            : settlement with { Members = settlement.Members.Where(m => m.MemberId == me.Id).ToList() };
     }
 
     /// <summary>

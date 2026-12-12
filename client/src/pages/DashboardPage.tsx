@@ -6,11 +6,31 @@ import { PieChart } from '@mui/x-charts/PieChart'
 import { useState } from 'react'
 import { dashboardApi } from '../api/endpoints'
 import { useApp } from '../auth/AppContext'
+import { MyNumbers } from '../components/MyNumbers'
 import { StatCard } from '../components/StatCard'
 import { categoryLabel, money, monthLabel } from '../format'
 import { useLoad } from '../useLoad'
+import { useMess } from '../useMess'
 
+/** Members see only their own numbers; the Manager sees the whole mess plus their own numbers. */
 export function DashboardPage() {
+  const { year, month } = useApp()
+  const { mess, isManager } = useMess()
+
+  if (!mess) return <LinearProgress />
+  if (isManager) return <ManagerDashboard />
+
+  return (
+    <Stack spacing={3}>
+      <Typography variant="h5" sx={{ fontWeight: 700 }}>
+        {mess.name} · {monthLabel(year, month)}
+      </Typography>
+      <MyNumbers />
+    </Stack>
+  )
+}
+
+function ManagerDashboard() {
   const { messId, year, month } = useApp()
   const { data: d, error, loading, reload } = useLoad(() => dashboardApi.get(messId!, year, month), [messId, year, month])
   const [closeError, setCloseError] = useState<string | null>(null)
@@ -18,7 +38,6 @@ export function DashboardPage() {
   if (error) return <Alert severity="error">{error}</Alert>
   if (!d) return <LinearProgress />
 
-  const isManager = d.me.role === 'Manager'
   const balanceColor = (value: number) => (value < 0 ? 'error.main' : 'success.main')
 
   const closeMonth = async () => {
@@ -39,7 +58,7 @@ export function DashboardPage() {
           {d.messName} · {monthLabel(d.year, d.month)}
         </Typography>
         <Chip label={d.status === 'Closed' ? 'Closed (final)' : 'Open (running estimate)'} color={d.status === 'Closed' ? 'default' : 'primary'} />
-        {isManager && d.status === 'Open' && (
+        {d.status === 'Open' && (
           <Button variant="outlined" onClick={closeMonth}>
             Close month
           </Button>
@@ -55,18 +74,7 @@ export function DashboardPage() {
           <StatCard label="Meal rate" value={money(d.mealRate)} hint={`${d.totalMeals} meals so far`} />
         </Grid>
         <Grid size={{ xs: 6, md: 3 }}>
-          <StatCard
-            label="My balance"
-            value={money(d.me.balance)}
-            color={balanceColor(d.me.balance)}
-            hint={d.me.balance < 0 ? 'You need to pay this' : 'You will get this back'}
-          />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <StatCard label="My meals" value={d.me.meals} hint={`Cost ${money(d.me.mealCost)} · Deposit ${money(d.me.deposit)}`} />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <StatCard label="Meals today" value={d.mealsToday ?? '—'} hint="For the cook" />
+          <StatCard label="Meals today" value={d.mealsToday ?? '—'} hint="Everyone, for the cook" />
         </Grid>
         <Grid size={{ xs: 6, md: 3 }}>
           <StatCard label="Total bazar" value={money(d.totalBazar)} />
@@ -79,6 +87,11 @@ export function DashboardPage() {
         </Grid>
       </Grid>
 
+      <MyNumbers title="My own numbers" />
+
+      <Typography variant="h6" sx={{ fontWeight: 700 }}>
+        Mess spending
+      </Typography>
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, md: 7 }}>
           <Card variant="outlined">

@@ -12,7 +12,16 @@ namespace MessMate.Api.Controllers;
 [Authorize]
 public sealed class DashboardController(DashboardService dashboardService) : ControllerBase
 {
-    /// <summary>Dashboard for a month: meal rate, balances, today's meals, bazar spending.</summary>
+    /// <summary>My own dashboard for a month: my meal account, other bills and net balance (any member).</summary>
+    [HttpGet("me")]
+    public async Task<ActionResult<MyDashboardResponse>> GetMine(
+        Guid messId,
+        [FromQuery] int year,
+        [FromQuery] int month,
+        CancellationToken cancellationToken) =>
+        Ok(await dashboardService.GetMineAsync(User.GetUserId(), messId, year, month, cancellationToken));
+
+    /// <summary>The Manager's mess overview for a month: meal rate, all balances, cash, bazar spending (Manager only).</summary>
     [HttpGet]
     public async Task<ActionResult<DashboardResponse>> Get(
         Guid messId,

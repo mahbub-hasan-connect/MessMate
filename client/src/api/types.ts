@@ -170,6 +170,24 @@ export interface MemberSettlementRow {
   balance: number
 }
 
+export interface MyDashboard {
+  messName: string
+  year: number
+  month: number
+  status: MonthStatus
+  role: MemberRole
+  mealRate: number
+  meals: number
+  mealCost: number
+  deposit: number
+  mealBalance: number
+  rent: number
+  billShares: number
+  otherBills: number
+  netBalance: number
+  myMealsToday: number | null
+}
+
 export interface Dashboard {
   messName: string
   year: number

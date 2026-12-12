@@ -1,5 +1,6 @@
 using MessMate.Application.Common.Exceptions;
 using MessMate.Application.Features.Bazar;
+using MessMate.Application.Features.Bills;
 using MessMate.Application.Features.Dashboard;
 using MessMate.Application.Features.Deposits;
 using MessMate.Application.Features.Meals;
@@ -27,6 +28,7 @@ public sealed class SettlementServiceTests
     private readonly FakeBazarRepository _bazar = new();
     private readonly FakeCatalogRepository _catalog = new();
     private readonly FakeDepositRepository _deposits = new();
+    private readonly FakeBillRepository _bills = new();
     private readonly FakeEditPermissionRepository _permissions = new();
     private readonly FakeAuditLogRepository _audit = new();
 
@@ -103,7 +105,7 @@ public sealed class SettlementServiceTests
         await SetUpAsync();
         await PlayNovemberAsync();
 
-        var s = await _settlementService.GetAsync(_aliceId, _messId, 2026, 11);
+        var s = await _settlementService.GetAsync(_managerId, _messId, 2026, 11);
 
         Assert.Equal(4500m, s.TotalBazar);
         Assert.Equal(100, s.TotalMeals);
@@ -115,6 +117,19 @@ public sealed class SettlementServiceTests
         var alice = s.Members.Single(m => m.MemberId == _aliceMemberId);
         Assert.Equal((60, 2700m, -700m), (manager.Meals, manager.MealCost, manager.Balance));
         Assert.Equal((40, 1800m, 1200m), (alice.Meals, alice.MealCost, alice.Balance));
+    }
+
+    [Fact]
+    public async Task Settlement_ForAMember_ContainsOnlyTheirOwnRow()
+    {
+        await SetUpAsync();
+        await PlayNovemberAsync();
+
+        var s = await _settlementService.GetAsync(_aliceId, _messId, 2026, 11);
+
+        Assert.Equal(45m, s.MealRate);
+        var row = Assert.Single(s.Members);
+        Assert.Equal((_aliceMemberId, 1200m), (row.MemberId, row.Balance));
     }
 
     [Fact]
@@ -184,35 +199,73 @@ public sealed class SettlementServiceTests
             _settlementService.CloseMonthAsync(_aliceId, _messId, new CloseMonthRequest(2026, 11)));
     }
 
+    private DashboardService NewDashboardService() => new(
+        _messes,
+        _months,
+        _bazar,
+        _settlementService,
+        _mealService,
+        new BillService(_messes, _months, _bills, _mealService, _audit, _clock),
+        _clock);
+
     [Fact]
-    public async Task Dashboard_ShowsMyNumbers_RentAndSpending()
+    public async Task ManagerDashboard_ShowsTheWholeMessAndSpending()
     {
         await SetUpAsync();
-        await _messService.SetRentAsync(_managerId, _messId, _aliceMemberId, new SetRentRequest(3500));
         await PlayNovemberAsync();
-        var dashboardService = new DashboardService(_messes, _months, _bazar, _settlementService, _mealService, _clock);
 
-        var d = await dashboardService.GetAsync(_aliceId, _messId, 2026, 11);
+        var d = await NewDashboardService().GetAsync(_managerId, _messId, 2026, 11);
 
         Assert.Equal("Green View Mess", d.MessName);
         Assert.Equal(45m, d.MealRate);
-        Assert.Equal((40, 1200m, 3500m), (d.Me.Meals, d.Me.Balance, d.Me.MonthlyRent));
+        Assert.Equal(500m, d.CashInHand);
+        Assert.Equal(2, d.Members.Count);
         Assert.Null(d.MealsToday); // today is 1 Dec, not in November
         Assert.Equal(new CategorySpend(ItemCategory.Grocery, 4500m), Assert.Single(d.BazarByCategory));
         Assert.Equal(new DailySpend(new DateOnly(2026, 11, 25), 4500m), Assert.Single(d.DailyBazar));
     }
 
     [Fact]
-    public async Task Dashboard_CountsTodaysMeals_ForTheCurrentMonth()
+    public async Task ManagerDashboard_IsForbiddenForMembers()
+    {
+        await SetUpAsync();
+
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => NewDashboardService().GetAsync(_aliceId, _messId, 2026, 11));
+    }
+
+    [Fact]
+    public async Task MyDashboard_ShowsOnlyMyNumbers_AndNetBalanceAfterOtherBills()
+    {
+        await SetUpAsync();
+        await _messService.SetRentAsync(_managerId, _messId, _aliceMemberId, new SetRentRequest(3500));
+        await PlayNovemberAsync();
+        _clock.SetLocal(new DateTime(2026, 11, 30, 10, 0, 0)); // bills can only be added to an open month
+        await new BillService(_messes, _months, _bills, _mealService, _audit, _clock).RecordAsync(
+            _managerId, _messId, new RecordBillRequest(BillCategory.Electricity, 1000, new DateOnly(2026, 11, 30), null));
+        _clock.SetLocal(new DateTime(2026, 12, 1, 10, 0, 0));
+
+        var d = await NewDashboardService().GetMineAsync(_aliceId, _messId, 2026, 11);
+
+        Assert.Equal(MemberRole.Member, d.Role);
+        Assert.Equal((40, 45m, 1800m, 3000m), (d.Meals, d.MealRate, d.MealCost, d.Deposit));
+        Assert.Equal(1200m, d.MealBalance);              // 3000 deposit − 1800 meal cost
+        Assert.Equal((3500m, 500m, 4000m), (d.Rent, d.BillShares, d.OtherBills));
+        Assert.Equal(-2800m, d.NetBalance);              // 1200 − 4000: Alice must pay 2800
+        Assert.Null(d.MyMealsToday);
+    }
+
+    [Fact]
+    public async Task ManagerDashboard_CountsEveryonesMealsToday_MyDashboardOnlyMine()
     {
         await SetUpAsync();
         _clock.SetLocal(new DateTime(2026, 11, 22, 9, 0, 0));
         await _mealService.SetMealsAsync(_managerId, _messId,
             new SetMealsRequest(_aliceMemberId, new DateOnly(2026, 11, 22), new DateOnly(2026, 11, 22), 3));
-        var dashboardService = new DashboardService(_messes, _months, _bazar, _settlementService, _mealService, _clock);
 
-        var d = await dashboardService.GetAsync(_managerId, _messId, 2026, 11);
+        var manager = await NewDashboardService().GetAsync(_managerId, _messId, 2026, 11);
+        var alice = await NewDashboardService().GetMineAsync(_aliceId, _messId, 2026, 11);
 
-        Assert.Equal(5, d.MealsToday); // Manager 2 (auto) + Alice 3 (entered)
+        Assert.Equal(5, manager.MealsToday); // Manager 2 (auto) + Alice 3 (entered)
+        Assert.Equal(3, alice.MyMealsToday);
     }
 }
