@@ -5,6 +5,7 @@ import {
 import { useState } from 'react'
 import { mealApi, messApi } from '../api/endpoints'
 import { useApp } from '../auth/AppContext'
+import { DailyMealSheet } from '../components/DailyMealSheet'
 import { todayIso } from '../format'
 import { useLoad } from '../useLoad'
 import { useMess } from '../useMess'
@@ -63,14 +64,15 @@ export function MealsPage() {
         Meals
       </Typography>
 
+      <DailyMealSheet onSaved={reload} />
+
       <Card variant="outlined">
         <CardContent>
           <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-            Enter meals
+            Set a range of days for one member
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Enter how many meals were taken on a day (or a range of days). An entered count always wins over the
-            auto count. You can enter your own meals until the cut-off time the night before.
+            For example 0 meals while someone is away for a week. An entered count always wins over the auto count.
           </Typography>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' }, flexWrap: 'wrap' }}>
             {isManager && (

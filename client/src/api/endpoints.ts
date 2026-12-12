@@ -47,6 +47,8 @@ export const mealApi = {
   board: (messId: string, year: number, m: number) => api<MealBoard>(`/messes/${messId}/meals?${month(year, m)}`),
   set: (messId: string, body: { memberId: string | null; from: string; to: string; count: number }) =>
     api<DayMeals[]>(`/messes/${messId}/meals`, { method: 'PUT', body }),
+  setDay: (messId: string, date: string, entries: { memberId: string; count: number }[]) =>
+    api(`/messes/${messId}/meals/day`, { method: 'PUT', body: { date, entries } }),
 }
 
 export interface NewBazarLine {

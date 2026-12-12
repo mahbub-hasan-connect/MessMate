@@ -71,38 +71,119 @@ public sealed class MealService(
             var month = months[(date.Year, date.Month)];
             month.EnsureOpen();
 
-            var entry = existing.GetValueOrDefault(date);
-
-            // An entered count is always stored (even when it equals the auto count), so it
-            // stays marked as custom and keeps winning if the Manager later changes the auto count.
-            if (entry is null)
-            {
-                entry = MealEntry.Create(target.Id, month, date, count);
-                mealRepository.AddEntry(entry);
-                AuditChange(entry, $"auto {mess.AutoMealsPerDay}");
-            }
-            else if (entry.Count != count)
-            {
-                var before = entry.Count;
-                entry.Change(month, count);
-                AuditChange(entry, before.ToString(CultureInfo.InvariantCulture));
-            }
-
+            ApplyCount(mess, userId, month, target, targetName, existing.GetValueOrDefault(date), date, count, nowUtc);
             result.Add(new DayMealsResponse(date, count, IsCustom: true));
         }
 
         await mealRepository.SaveChangesAsync(cancellationToken);
         return result;
+    }
 
-        void AuditChange(MealEntry entry, string before) => auditLog.Add(AuditLog.Record(
-            messId,
+    /// <summary>
+    /// Stores one member's entered count for one day and audits it. An entered count is always
+    /// stored (even when it equals the auto count), so it stays marked as custom and keeps
+    /// winning if the Manager later changes the auto count. Unchanged counts are not audited.
+    /// </summary>
+    private void ApplyCount(
+        Mess mess,
+        Guid userId,
+        MonthPeriod month,
+        MessMember target,
+        string targetName,
+        MealEntry? entry,
+        DateOnly date,
+        int count,
+        DateTime nowUtc)
+    {
+        string before;
+        if (entry is null)
+        {
+            entry = MealEntry.Create(target.Id, month, date, count);
+            mealRepository.AddEntry(entry);
+            before = $"auto {mess.AutoMealsPerDay}";
+        }
+        else if (entry.Count != count)
+        {
+            before = entry.Count.ToString(CultureInfo.InvariantCulture);
+            entry.Change(month, count);
+        }
+        else
+        {
+            return;
+        }
+
+        auditLog.Add(AuditLog.Record(
+            mess.Id,
             userId,
             nameof(MealEntry),
             entry.Id,
             "MealsChanged",
-            $"{targetName}, {entry.Date:yyyy-MM-dd}: {before}",
-            $"{targetName}, {entry.Date:yyyy-MM-dd}: {entry.Count}",
+            $"{targetName}, {date:yyyy-MM-dd}: {before}",
+            $"{targetName}, {date:yyyy-MM-dd}: {count}",
             nowUtc));
+    }
+
+    /// <summary>
+    /// Sets the meal counts of several members for one day in a single save — the Manager's
+    /// "daily entry" sheet. Each row follows the same rules as <see cref="SetMealsAsync"/>:
+    /// a normal member may only set their own row before the cut-off; the Manager or a
+    /// Meals-permission holder may set anyone. Every row is checked before anything changes,
+    /// so one bad row rejects the whole request.
+    /// </summary>
+    /// <returns>The saved count of each row.</returns>
+    public async Task<IReadOnlyList<MemberDayMealsResponse>> SetDayAsync(
+        Guid userId,
+        Guid messId,
+        SetDayMealsRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var mess = await messRepository.GetRequiredAsync(messId, cancellationToken);
+        var caller = MessAccess.RequireActiveMember(mess, userId);
+
+        var nowLocal = LocalTime.Now(timeProvider);
+        var nowUtc = timeProvider.GetUtcNow().UtcDateTime;
+        var date = request.Date;
+        var entries = request.Entries ?? [];
+
+        if (entries.Count == 0)
+        {
+            throw new DomainException("Enter at least one member's meals.");
+        }
+
+        if (entries.Select(e => e.MemberId).Distinct().Count() != entries.Count)
+        {
+            throw new DomainException("Each member can appear only once.");
+        }
+
+        EnsureValidRange(date, date, DateOnly.FromDateTime(nowLocal));
+
+        // Check every row first, so nothing is saved when one row is not allowed.
+        var rows = new List<(MessMember Target, int Count)>();
+        foreach (var row in entries)
+        {
+            var target = mess.GetMember(row.MemberId);
+            var count = MealEntry.EnsureValidCount(row.Count);
+            EnsureWithinMembership(target, date, date);
+            await EnsureMayEditAsync(mess, caller, target, date, nowLocal, nowUtc, cancellationToken);
+            rows.Add((target, count));
+        }
+
+        var month = await monthRepository.GetOrOpenAsync(messId, date.Year, date.Month, cancellationToken);
+        month.EnsureOpen();
+
+        var existing = (await mealRepository.ListEntriesAsync(messId, date, date, null, cancellationToken))
+            .ToDictionary(e => e.MessMemberId);
+        var names = await profileRepository.GetNamesAsync(rows.Select(r => r.Target.UserId), cancellationToken);
+
+        foreach (var (target, count) in rows)
+        {
+            ApplyCount(mess, userId, month, target, names[target.UserId], existing.GetValueOrDefault(target.Id), date, count, nowUtc);
+        }
+
+        await mealRepository.SaveChangesAsync(cancellationToken);
+        return rows.Select(r => new MemberDayMealsResponse(r.Target.Id, r.Count, IsCustom: true)).ToList();
     }
 
     /// <summary>

@@ -23,6 +23,17 @@ public sealed class MealsController(MealService mealService) : ControllerBase
         CancellationToken cancellationToken) =>
         Ok(await mealService.SetMealsAsync(User.GetUserId(), messId, request, cancellationToken));
 
+    /// <summary>
+    /// Sets several members' meal counts for one day in one save (the daily entry sheet).
+    /// Manager or Meals-permission holder: anyone. Normal member: only their own row, before the cut-off.
+    /// </summary>
+    [HttpPut("day")]
+    public async Task<ActionResult<IReadOnlyList<MemberDayMealsResponse>>> SetDay(
+        Guid messId,
+        SetDayMealsRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(await mealService.SetDayAsync(User.GetUserId(), messId, request, cancellationToken));
+
     /// <summary>The meal board for a month: every member's meals per day and the totals.</summary>
     /// <param name="messId">The mess.</param>
     /// <param name="year">For example 2026.</param>

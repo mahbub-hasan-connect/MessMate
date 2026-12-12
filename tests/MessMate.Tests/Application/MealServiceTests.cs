@@ -195,6 +195,99 @@ public sealed class MealServiceTests
             () => _mealService.SetMealsAsync(_managerId, _messId, Off(Today.AddDays(-1), Today, _aliceMemberId)));
     }
 
+    // ------------------------------------------------------------------ Daily entry sheet
+
+    private async Task<Guid> AddBobAsync()
+    {
+        var bobId = Guid.NewGuid();
+        await SubmitProfileAsync(bobId, "Bob");
+        var mess = await _messService.GetDetailsAsync(_managerId, _messId);
+        var application = await _messService.ApplyAsync(bobId, new ApplyToJoinRequest(mess.JoinCode!, null));
+        await _messService.ApproveAsync(_managerId, _messId, application.MemberId, new MembershipDecisionRequest(null));
+        await _messService.ActivateAsync(_managerId, _messId, application.MemberId);
+        return application.MemberId;
+    }
+
+    private static SetDayMealsRequest Day(DateOnly date, params (Guid MemberId, int Count)[] rows) =>
+        new(date, rows.Select(r => new DayMealEntry(r.MemberId, r.Count)).ToList());
+
+    [Fact]
+    public async Task Manager_SavesTheDayForThreeMembers_InOneGo()
+    {
+        await SetUpMessAsync();
+        var bobMemberId = await AddBobAsync();
+
+        var saved = await _mealService.SetDayAsync(
+            _managerId, _messId, Day(Today, (_managerMemberId, 2), (_aliceMemberId, 3), (bobMemberId, 0)));
+
+        Assert.Equal(3, saved.Count);
+        Assert.Equal(2, await DayTotalAsync(_managerMemberId, Today));
+        Assert.Equal(3, await DayTotalAsync(_aliceMemberId, Today));
+        Assert.Equal(new DayMealsResponse(Today, 0, IsCustom: true), await DayAsync(bobMemberId, Today));
+        Assert.Equal(3, _audit.Entries.Count(e => e.Action == "MealsChanged"));
+    }
+
+    [Fact]
+    public async Task Member_SavesOwnRowBeforeCutoff()
+    {
+        await SetUpMessAsync();
+
+        await _mealService.SetDayAsync(_aliceId, _messId, Day(Tomorrow, (_aliceMemberId, 2)));
+
+        Assert.Equal(2, await DayTotalAsync(_aliceMemberId, Tomorrow));
+    }
+
+    [Fact]
+    public async Task Member_CannotSetOthersRows_AndNothingIsSaved()
+    {
+        await SetUpMessAsync();
+
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => _mealService.SetDayAsync(
+            _aliceId, _messId, Day(Tomorrow, (_aliceMemberId, 2), (_managerMemberId, 2))));
+
+        Assert.Equal(0, await DayTotalAsync(_aliceMemberId, Tomorrow));
+        Assert.DoesNotContain(_audit.Entries, e => e.Action == "MealsChanged");
+    }
+
+    [Fact]
+    public async Task DaySheet_InvalidCount_IsRejected()
+    {
+        await SetUpMessAsync();
+
+        await Assert.ThrowsAsync<DomainException>(() => _mealService.SetDayAsync(
+            _managerId, _messId, Day(Today, (_managerMemberId, 2), (_aliceMemberId, 11))));
+        Assert.Equal(0, await DayTotalAsync(_managerMemberId, Today));
+    }
+
+    [Fact]
+    public async Task DaySheet_SameMemberTwice_IsRejected()
+    {
+        await SetUpMessAsync();
+
+        await Assert.ThrowsAsync<DomainException>(() => _mealService.SetDayAsync(
+            _managerId, _messId, Day(Today, (_aliceMemberId, 2), (_aliceMemberId, 3))));
+    }
+
+    [Fact]
+    public async Task DaySheet_DayBeforeMovingIn_IsRejected()
+    {
+        await SetUpMessAsync();
+
+        await Assert.ThrowsAsync<DomainException>(() => _mealService.SetDayAsync(
+            _managerId, _messId, Day(Today.AddDays(-1), (_aliceMemberId, 2))));
+    }
+
+    [Fact]
+    public async Task DaySheet_ClosedMonth_IsRejected()
+    {
+        await SetUpMessAsync();
+        await _mealService.SetDayAsync(_managerId, _messId, Day(Today, (_aliceMemberId, 2)));
+        (await _months.FindAsync(_messId, 2026, 11))!.Close(0m, _clock.GetUtcNow().UtcDateTime);
+
+        await Assert.ThrowsAsync<DomainException>(() => _mealService.SetDayAsync(
+            _managerId, _messId, Day(Today, (_aliceMemberId, 3))));
+    }
+
     // ------------------------------------------------------------------ Board
 
     [Fact]

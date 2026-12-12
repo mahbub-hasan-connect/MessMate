@@ -25,6 +25,7 @@ public sealed record MessSummaryResponse(
 /// <summary>
 /// Full details of a mess, as seen by one of its active members.
 /// <c>JoinCode</c> is filled in for the Manager only (so members cannot invite people); null for others.
+/// <c>MyMemberId</c> is the caller's own membership id in this mess.
 /// </summary>
 public sealed record MessDetailsResponse(
     Guid MessId,
@@ -35,7 +36,8 @@ public sealed record MessDetailsResponse(
     decimal LowBalanceThreshold,
     int AutoMealsPerDay,
     RulesResponse? CurrentRules,
-    MemberRole MyRole);
+    MemberRole MyRole,
+    Guid MyMemberId);
 
 /// <summary>What an applicant sees after entering a join code, before applying.</summary>
 public sealed record JoinPreviewResponse(Guid MessId, string Name, RulesResponse? CurrentRules);

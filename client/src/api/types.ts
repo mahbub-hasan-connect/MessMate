@@ -42,6 +42,7 @@ export interface MessDetails {
   lowBalanceThreshold: number
   autoMealsPerDay: number
   myRole: MemberRole
+  myMemberId: string
 }
 
 export interface MessSettings {

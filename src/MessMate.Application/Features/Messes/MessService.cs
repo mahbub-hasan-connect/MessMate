@@ -294,5 +294,6 @@ public sealed class MessService(
         mess.LowBalanceThreshold,
         mess.AutoMealsPerDay,
         RulesResponse.From(mess.CurrentRules),
-        me.Role);
+        me.Role,
+        me.Id);
 }

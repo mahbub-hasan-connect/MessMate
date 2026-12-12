@@ -19,6 +19,22 @@ public sealed record SetMealsRequest(
     DateOnly To,
     [Range(0, 10)] int Count);
 
+/// <summary>One row of the daily entry sheet.</summary>
+/// <param name="MemberId">The member.</param>
+/// <param name="Count">Meals that day (0–10).</param>
+public sealed record DayMealEntry(Guid MemberId, [Range(0, 10)] int Count);
+
+/// <summary>Sets several members' meal counts for one day in one save (the daily entry sheet).</summary>
+/// <param name="Date">The day (local date), e.g. "2026-12-12".</param>
+/// <param name="Entries">One row per member; each member at most once.</param>
+public sealed record SetDayMealsRequest(DateOnly Date, [Required] IReadOnlyList<DayMealEntry> Entries);
+
+/// <summary>A member's saved count for one day.</summary>
+/// <param name="MemberId">The member.</param>
+/// <param name="Count">Meals that day.</param>
+/// <param name="IsCustom">Always true after saving: the count was entered by hand.</param>
+public sealed record MemberDayMealsResponse(Guid MemberId, int Count, bool IsCustom);
+
 /// <summary>One member's meals on one day.</summary>
 /// <param name="Date">The day.</param>
 /// <param name="Count">Meals charged that day.</param>
