@@ -2,7 +2,7 @@
 import { api } from './client'
 import type {
   Application, AuthResponse, BazarEntry, BazarMonth, BillCategory, BillMonth, Dashboard, DayMeals, DepositMonth,
-  ItemCategory, MealBoard, MeasureUnit, Member, MemberBillsRow, MessDetails, MessSettings, MessSummary, MyBills, MyDashboard, ProfileRequest,
+  ItemCategory, ItemNameSuggestion, MealBoard, MeasureUnit, Member, MemberBillsRow, MessDetails, MessSettings, MessSummary, MyBills, MyDashboard, ProfileRequest,
 } from './types'
 
 const month = (year: number, m: number) => `year=${year}&month=${m}`
@@ -53,11 +53,17 @@ export const mealApi = {
 }
 
 export interface NewBazarLine {
+  /** A catalog item, or null for a typed (custom) name. */
+  itemId: string | null
   customItemName: string
   customCategory: ItemCategory
   quantity: number
   unit: MeasureUnit
   lineTotal: number
+}
+
+export const catalogApi = {
+  itemNames: (messId: string) => api<ItemNameSuggestion[]>(`/messes/${messId}/catalog/item-names`),
 }
 
 export const bazarApi = {
@@ -69,7 +75,11 @@ export const bazarApi = {
         buyerMemberId: null,
         date,
         note: note || null,
-        lines: lines.map((l) => ({ ...l, itemId: null, unitPrice: null })),
+        // A catalog item is sent by id (the server uses its name and category); otherwise the typed name.
+        lines: lines.map((l) =>
+          l.itemId
+            ? { ...l, customItemName: null, customCategory: null, unitPrice: null }
+            : { ...l, itemId: null, unitPrice: null }),
       },
     }),
   approve: (messId: string, entryId: string) => api(`/messes/${messId}/bazar/${entryId}/approve`, { method: 'POST' }),

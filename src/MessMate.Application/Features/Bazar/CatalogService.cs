@@ -21,6 +21,9 @@ public sealed class CatalogService(
     /// <summary>How far back to look for an item's last approved price.</summary>
     public const int LastPriceLookbackDays = 120;
 
+    /// <summary>How far back bazar lines are searched for item names to suggest.</summary>
+    public const int ItemNameLookbackDays = 365;
+
     /// <summary>
     /// A starter list of items common in Bangladeshi messes, so a new mess does not start empty.
     /// The Manager can rename, archive or add to these.
@@ -86,6 +89,46 @@ public sealed class CatalogService(
             .ThenBy(i => i.Name)
             .Select(i => ToResponse(i, lastPrices))
             .ToList();
+    }
+
+    /// <summary>
+    /// Every item name the mess already uses, for suggestions while typing a bazar line, so the
+    /// same item is not spelled two ways ("Rice" / "rice" / "Rice "). Active catalog items come
+    /// first-hand; names from approved bazar lines of the last year are added when no catalog
+    /// item has the same name (ignoring case). Sorted by name. Any active member may read it.
+    /// </summary>
+    public async Task<IReadOnlyList<ItemNameSuggestion>> ListItemNamesAsync(
+        Guid userId,
+        Guid messId,
+        CancellationToken cancellationToken = default)
+    {
+        var mess = await messRepository.GetRequiredAsync(messId, cancellationToken);
+        MessAccess.RequireActiveMember(mess, userId);
+
+        var suggestions = (await catalogRepository.ListAsync(messId, cancellationToken))
+            .Where(i => !i.IsArchived)
+            .Select(i => new ItemNameSuggestion(i.Name, i.Category, i.BaseUnit, i.Id))
+            .ToList();
+        var known = suggestions.Select(s => s.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var since = LocalTime.Today(timeProvider).AddDays(-ItemNameLookbackDays);
+        var usedLines = (await bazarRepository.ListApprovedSinceAsync(messId, since, cancellationToken))
+            .OrderByDescending(e => e.Date)
+            .ThenByDescending(e => e.CreatedAtUtc)
+            .SelectMany(e => e.Lines)
+            .Where(l => l.ItemId is null);
+
+        // Newest first, so a name keeps the spelling, category and unit it was used with most recently.
+        foreach (var line in usedLines)
+        {
+            var name = line.ItemName.Trim();
+            if (name.Length > 0 && known.Add(name))
+            {
+                suggestions.Add(new ItemNameSuggestion(name, line.Category, line.Unit, null));
+            }
+        }
+
+        return suggestions.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     /// <summary>Adds an item (Manager only). Names must be unique in the mess, ignoring case.</summary>

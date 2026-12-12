@@ -23,6 +23,13 @@ public sealed class CatalogController(CatalogService catalogService) : Controlle
         CancellationToken cancellationToken = default) =>
         Ok(await catalogService.ListAsync(User.GetUserId(), messId, includeArchived, cancellationToken));
 
+    /// <summary>Item names to suggest while typing a bazar line: catalog items plus names used before.</summary>
+    [HttpGet("item-names")]
+    public async Task<ActionResult<IReadOnlyList<ItemNameSuggestion>>> ItemNames(
+        Guid messId,
+        CancellationToken cancellationToken) =>
+        Ok(await catalogService.ListItemNamesAsync(User.GetUserId(), messId, cancellationToken));
+
     /// <summary>Adds the starter list of common items the mess does not have yet (Manager only).</summary>
     [HttpPost("defaults")]
     public async Task<ActionResult<IReadOnlyList<CatalogItemResponse>>> AddDefaults(Guid messId, CancellationToken cancellationToken) =>

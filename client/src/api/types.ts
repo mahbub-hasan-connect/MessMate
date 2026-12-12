@@ -84,6 +84,14 @@ export interface MealBoard {
   members: { memberId: string; fullName: string; totalMeals: number; mealsToDate: number; days: DayMeals[] }[]
 }
 
+/** A name to suggest while typing a bazar item: a catalog item (itemId) or a name used before. */
+export interface ItemNameSuggestion {
+  name: string
+  category: ItemCategory
+  unit: MeasureUnit
+  itemId: string | null
+}
+
 export interface BazarLine {
   itemName: string
   category: ItemCategory

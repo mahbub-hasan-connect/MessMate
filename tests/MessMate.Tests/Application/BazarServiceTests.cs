@@ -153,6 +153,42 @@ public sealed class BazarServiceTests
         Assert.Equal(10m, line.UnitPrice);
     }
 
+    [Fact]
+    public async Task ItemNames_SuggestCatalogAndPreviouslyUsedNames_ExistingSpellingWins()
+    {
+        await SetUpAsync();
+        foreach (var (name, category, unit) in new[]
+        {
+            ("Fuchka", ItemCategory.Snacks, MeasureUnit.Piece),
+            ("rice", ItemCategory.Grocery, MeasureUnit.Kg), // the catalog already has "Rice"
+        })
+        {
+            var entry = await _bazarService.CreateAsync(_aliceId, _messId, new CreateBazarRequest(null, Today, null,
+                [new BazarLineRequest(null, name, category, 1, unit, null, 100)]));
+            await _bazarService.ApproveAsync(_managerId, _messId, entry.EntryId);
+        }
+
+        await _bazarService.CreateAsync(_aliceId, _messId, new CreateBazarRequest(null, Today, null,
+            [new BazarLineRequest(null, "Jhalmuri", ItemCategory.Snacks, 1, MeasureUnit.Piece, null, 50)])); // still pending
+
+        var names = await _catalogService.ListItemNamesAsync(_aliceId, _messId);
+
+        var rice = Assert.Single(names, n => n.Name.Equals("rice", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("Rice", rice.Name);
+        Assert.NotNull(rice.ItemId);
+        Assert.Equal(new ItemNameSuggestion("Fuchka", ItemCategory.Snacks, MeasureUnit.Piece, null), Assert.Single(names, n => n.Name == "Fuchka"));
+        Assert.DoesNotContain(names, n => n.Name == "Jhalmuri");
+        Assert.Equal(names.OrderBy(n => n.Name, StringComparer.OrdinalIgnoreCase).Select(n => n.Name), names.Select(n => n.Name));
+    }
+
+    [Fact]
+    public async Task ItemNames_NotForOutsiders()
+    {
+        await SetUpAsync();
+
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => _catalogService.ListItemNamesAsync(Guid.NewGuid(), _messId));
+    }
+
     [Theory]
     [InlineData(2, MeasureUnit.Kg, 40, 80)]          // both unit price and total
     [InlineData(0, MeasureUnit.Kg, 40, null)]        // zero quantity (FR-BAZ-10)

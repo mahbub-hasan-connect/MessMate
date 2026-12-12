@@ -1,19 +1,37 @@
 import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
 import {
-  Alert, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, LinearProgress,
+  Alert, Autocomplete, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, LinearProgress,
   MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography,
 } from '@mui/material'
 import { useState } from 'react'
-import { bazarApi, type NewBazarLine } from '../api/endpoints'
-import { ITEM_CATEGORIES, MEASURE_UNITS, type BazarStatus } from '../api/types'
+import { bazarApi, catalogApi, type NewBazarLine } from '../api/endpoints'
+import { ITEM_CATEGORIES, MEASURE_UNITS, type BazarStatus, type ItemNameSuggestion } from '../api/types'
 import { useApp } from '../auth/AppContext'
 import { categoryLabel, money, todayIso } from '../format'
 import { useLoad } from '../useLoad'
 import { useMess } from '../useMess'
 
 const statusColor: Record<BazarStatus, 'success' | 'warning' | 'error'> = { Approved: 'success', Pending: 'warning', Rejected: 'error' }
-const emptyLine = (): NewBazarLine => ({ customItemName: '', customCategory: 'Vegetables', quantity: 1, unit: 'Kg', lineTotal: 0 })
+const emptyLine = (): NewBazarLine => ({ itemId: null, customItemName: '', customCategory: 'Vegetables', quantity: 1, unit: 'Kg', lineTotal: 0 })
+
+/**
+ * What a line becomes when its item name is typed or picked. A name that matches a known one
+ * (ignoring case and spaces) takes the known spelling, category and unit, so "rice" becomes "Rice";
+ * anything else is a new custom name.
+ */
+function lineForName(line: NewBazarLine, typed: string, known: ItemNameSuggestion[]): Partial<NewBazarLine> {
+  const match = known.find((s) => s.name.toLowerCase() === typed.trim().toLowerCase())
+  if (!match) return { itemId: null, customItemName: typed }
+  const sameItem = line.itemId === match.itemId && line.customItemName === match.name
+  return {
+    itemId: match.itemId,
+    customItemName: match.name,
+    customCategory: match.category,
+    // Keep a unit the user already chose for this item (e.g. Gram for a Kg item).
+    unit: sameItem ? line.unit : match.unit,
+  }
+}
 
 export function BazarPage() {
   const { messId, year, month } = useApp()
@@ -124,6 +142,9 @@ function AddBazarDialog(props: {
   onClose: () => void
   onSave: (date: string, note: string, lines: NewBazarLine[]) => Promise<void>
 }) {
+  const { messId } = useApp()
+  const { data: names } = useLoad(() => catalogApi.itemNames(messId!), [messId, props.open])
+  const known = names ?? []
   const [date, setDate] = useState(todayIso())
   const [note, setNote] = useState('')
   const [lines, setLines] = useState<NewBazarLine[]>([emptyLine()])
@@ -154,8 +175,39 @@ function AddBazarDialog(props: {
           </Stack>
           {lines.map((line, i) => (
             <Stack key={i} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <TextField size="small" label="Item" value={line.customItemName} onChange={(e) => update(i, { customItemName: e.target.value })} sx={{ flex: 2 }} />
-              <TextField select size="small" label="Category" value={line.customCategory} onChange={(e) => update(i, { customCategory: e.target.value as NewBazarLine['customCategory'] })} sx={{ flex: 1.5 }}>
+              <Autocomplete
+                freeSolo
+                size="small"
+                options={known}
+                getOptionLabel={(o) => (typeof o === 'string' ? o : o.name)}
+                filterOptions={(options, state) => {
+                  const q = state.inputValue.trim().toLowerCase()
+                  if (!q) return options
+                  // Names that start with what was typed first, then names that contain it.
+                  return [
+                    ...options.filter((o) => o.name.toLowerCase().startsWith(q)),
+                    ...options.filter((o) => !o.name.toLowerCase().startsWith(q) && o.name.toLowerCase().includes(q)),
+                  ]
+                }}
+                inputValue={line.customItemName}
+                onInputChange={(_, value, reason) => {
+                  if (reason !== 'reset') update(i, lineForName(line, value, known))
+                }}
+                onChange={(_, value) => {
+                  if (value) update(i, lineForName(line, typeof value === 'string' ? value : value.name, known))
+                }}
+                renderOption={(optionProps, o) => (
+                  <li {...optionProps} key={o.name}>
+                    {o.name}
+                    <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+                      {categoryLabel(o.category)}
+                    </Typography>
+                  </li>
+                )}
+                renderInput={(params) => <TextField {...params} label="Item" />}
+                sx={{ flex: 2 }}
+              />
+              <TextField select size="small" label="Category" disabled={line.itemId !== null} value={line.customCategory} onChange={(e) => update(i, { customCategory: e.target.value as NewBazarLine['customCategory'] })} sx={{ flex: 1.5 }}>
                 {ITEM_CATEGORIES.map((c) => (
                   <MenuItem key={c} value={c}>
                     {categoryLabel(c)}

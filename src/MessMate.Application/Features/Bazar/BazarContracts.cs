@@ -22,6 +22,16 @@ public sealed record CatalogItemResponse(
     decimal? LastUnitPrice);
 
 /// <summary>
+/// An item name to suggest while typing a bazar line: a catalog item (with <c>ItemId</c>)
+/// or a name already used on an approved bazar line (no <c>ItemId</c>).
+/// </summary>
+/// <param name="Name">The name, spelled as the mess already uses it.</param>
+/// <param name="Category">Its category.</param>
+/// <param name="Unit">Its base unit (catalog) or the unit last bought in.</param>
+/// <param name="ItemId">The catalog item, or null for a name only used as a custom item.</param>
+public sealed record ItemNameSuggestion(string Name, ItemCategory Category, MeasureUnit Unit, Guid? ItemId);
+
+/// <summary>
 /// One line of a bazar entry. Pick a catalog item (<c>ItemId</c>) or type a one-off
 /// <c>CustomItemName</c>. Give either <c>UnitPrice</c> (per base unit, e.g. per kg) or
 /// <c>LineTotal</c> (what the memo shows), not both.
