@@ -12,6 +12,57 @@ import { billLabel, money, monthLabel, todayIso } from '../format'
 import { useLoad } from '../useLoad'
 import { useMess } from '../useMess'
 
+/** Manager only: every member's rent, share of each bill category and total for the month. */
+function MemberBillsTable() {
+  const { messId, year, month } = useApp()
+  const { data: rows, error } = useLoad(() => billApi.members(messId!, year, month), [messId, year, month])
+
+  if (error) return <Alert severity="error">{error}</Alert>
+  if (!rows) return <LinearProgress />
+
+  const categories = BILL_CATEGORIES.filter((c) => rows.some((r) => r.shares.some((s) => s.category === c)))
+
+  return (
+    <Card variant="outlined">
+      <CardContent sx={{ pb: 0 }}>
+        <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+          Every member's bills (Manager view)
+        </Typography>
+      </CardContent>
+      <Table size="small">
+        <TableHead>
+          <TableRow>
+            <TableCell>Member</TableCell>
+            <TableCell align="right">Rent</TableCell>
+            {categories.map((c) => (
+              <TableCell key={c} align="right">
+                {billLabel(c)}
+              </TableCell>
+            ))}
+            <TableCell align="right">Total</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {rows.map((r) => (
+            <TableRow key={r.memberId}>
+              <TableCell>{r.fullName}</TableCell>
+              <TableCell align="right">{money(r.rent)}</TableCell>
+              {categories.map((c) => (
+                <TableCell key={c} align="right">
+                  {money(r.shares.find((s) => s.category === c)?.share ?? 0)}
+                </TableCell>
+              ))}
+              <TableCell align="right" sx={{ fontWeight: 700 }}>
+                {money(r.total)}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </Card>
+  )
+}
+
 /** My room rent and my share of the shared bills (electricity, gas, cook, ...). The meal account is separate. */
 export function BillsPage() {
   const { messId, year, month } = useApp()
@@ -22,12 +73,14 @@ export function BillsPage() {
     category: 'Electricity', amount: '', date: todayIso(), note: '',
   })
   const [message, setMessage] = useState<string | null>(null)
+  const [version, setVersion] = useState(0)
 
   const act = async (action: () => Promise<unknown>) => {
     setMessage(null)
     try {
       await action()
       await Promise.all([reloadMine(), reloadList()])
+      setVersion((v) => v + 1)
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Failed.')
     }
@@ -93,6 +146,9 @@ export function BillsPage() {
           </TableBody>
         </Table>
       </Card>
+
+      {/* key: reload the table after a bill is added or deleted. */}
+      {isManager && <MemberBillsTable key={version} />}
 
       {isManager && (
         <Card variant="outlined">

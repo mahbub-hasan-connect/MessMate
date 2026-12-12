@@ -49,6 +49,24 @@ public sealed record BillMonthResponse(
 /// <param name="MyShare">My equal share of it.</param>
 public sealed record MyBillLine(BillCategory Category, decimal Total, decimal MyShare);
 
+/// <summary>One member's share of one bill category.</summary>
+/// <param name="Category">The category.</param>
+/// <param name="Share">The member's share.</param>
+public sealed record MemberBillShare(BillCategory Category, decimal Share);
+
+/// <summary>One resident's non-meal costs for a month, as the Manager sees them.</summary>
+/// <param name="MemberId">The member.</param>
+/// <param name="FullName">Their name.</param>
+/// <param name="Rent">Their room rent.</param>
+/// <param name="Shares">Their share of each bill category that has bills this month.</param>
+/// <param name="Total">Rent plus all shares.</param>
+public sealed record MemberBillsRow(
+    Guid MemberId,
+    string FullName,
+    decimal Rent,
+    IReadOnlyList<MemberBillShare> Shares,
+    decimal Total);
+
 /// <summary>
 /// The signed-in member's non-meal costs for a month: room rent plus an equal share of
 /// every shared bill. The meal account (meal cost, deposit, balance) is on the dashboard.

@@ -153,6 +153,14 @@ export interface MyBills {
   otherBillsTotal: number
 }
 
+export interface MemberBillsRow {
+  memberId: string
+  fullName: string
+  rent: number
+  shares: { category: BillCategory; share: number }[]
+  total: number
+}
+
 export interface MemberSettlementRow {
   memberId: string
   fullName: string

@@ -20,22 +20,37 @@ public sealed class BillDomainTests
     }
 
     [Fact]
-    public void SplitEqually_RoundsEachShareToTwoDecimals()
+    public void SplitEqually_ThreeMembers_EvenBill_EachPaysAThird()
     {
         var residents = new[] { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
 
-        var shares = BillSplitter.SplitEqually(1000m, residents);
+        var shares = BillSplitter.SplitEqually(1500m, residents);
 
-        Assert.All(residents, id => Assert.Equal(333.33m, shares[id])); // 1000 ÷ 3 = 333.333…
-        Assert.Equal(0.67m, BillSplitter.SplitEqually(2m, residents).Values.First()); // 0.666… rounds up
+        Assert.All(residents, id => Assert.Equal(500m, shares[id]));
     }
 
     [Fact]
-    public void SplitEqually_RoundsHalfAwayFromZero()
+    public void SplitEqually_UnevenBill_SharesAddUpExactly_LeftoverPaisaToTheFirstResidents()
+    {
+        var residents = new[] { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
+
+        var shares = BillSplitter.SplitEqually(1000m, residents); // 1000 ÷ 3 = 333.333…
+
+        Assert.Equal([333.34m, 333.33m, 333.33m], residents.Select(id => shares[id]));
+        Assert.Equal(1000m, shares.Values.Sum());
+
+        var small = BillSplitter.SplitEqually(2m, residents); // 0.666… each
+        Assert.Equal([0.67m, 0.67m, 0.66m], residents.Select(id => small[id]));
+    }
+
+    [Fact]
+    public void SplitEqually_OnePaisaBetweenTwo_GoesToTheFirst()
     {
         var residents = new[] { Guid.NewGuid(), Guid.NewGuid() };
 
-        Assert.Equal(0.01m, BillSplitter.SplitEqually(0.01m, residents).Values.First()); // 0.005 → 0.01
+        var shares = BillSplitter.SplitEqually(0.01m, residents);
+
+        Assert.Equal([0.01m, 0m], residents.Select(id => shares[id]));
     }
 
     [Fact]

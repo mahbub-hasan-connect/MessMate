@@ -33,6 +33,15 @@ public sealed class BillsController(BillService billService) : ControllerBase
         CancellationToken cancellationToken) =>
         Ok(await billService.GetMineAsync(User.GetUserId(), messId, year, month, cancellationToken));
 
+    /// <summary>Every resident's rent and bill shares for a month (Manager only).</summary>
+    [HttpGet("members")]
+    public async Task<ActionResult<IReadOnlyList<MemberBillsRow>>> Members(
+        Guid messId,
+        [FromQuery] int year,
+        [FromQuery] int month,
+        CancellationToken cancellationToken) =>
+        Ok(await billService.GetMembersAsync(User.GetUserId(), messId, year, month, cancellationToken));
+
     /// <summary>Records a shared bill (Manager only).</summary>
     [HttpPost]
     public async Task<ActionResult<BillResponse>> Record(
