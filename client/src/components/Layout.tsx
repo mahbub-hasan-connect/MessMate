@@ -1,6 +1,7 @@
 import DashboardIcon from '@mui/icons-material/Dashboard'
 import GroupIcon from '@mui/icons-material/Group'
 import PaymentsIcon from '@mui/icons-material/Payments'
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong'
 import RestaurantIcon from '@mui/icons-material/Restaurant'
 import ShoppingBasketIcon from '@mui/icons-material/ShoppingBasket'
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
@@ -21,6 +22,7 @@ const links = [
   { to: '/meals', label: 'Meals', icon: <RestaurantIcon /> },
   { to: '/bazar', label: 'Bazar', icon: <ShoppingBasketIcon /> },
   { to: '/deposits', label: 'Deposits', icon: <PaymentsIcon /> },
+  { to: '/bills', label: 'My bills', icon: <ReceiptLongIcon /> },
   { to: '/members', label: 'Members', icon: <GroupIcon /> },
 ]
 

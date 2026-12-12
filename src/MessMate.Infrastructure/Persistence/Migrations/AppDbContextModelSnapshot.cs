@@ -186,6 +186,51 @@ namespace MessMate.Infrastructure.Persistence.Migrations
                     b.ToTable("BazarLines", (string)null);
                 });
 
+            modelBuilder.Entity("MessMate.Domain.Entities.Bill", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("MessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("MonthPeriodId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("RecordedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MessId");
+
+                    b.HasIndex("MonthPeriodId");
+
+                    b.ToTable("Bills", (string)null);
+                });
+
             modelBuilder.Entity("MessMate.Domain.Entities.CatalogItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -807,6 +852,21 @@ namespace MessMate.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("ItemId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("MessMate.Domain.Entities.Bill", b =>
+                {
+                    b.HasOne("MessMate.Domain.Entities.Mess", null)
+                        .WithMany()
+                        .HasForeignKey("MessId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MessMate.Domain.Entities.MonthPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("MonthPeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("MessMate.Domain.Entities.CatalogItem", b =>

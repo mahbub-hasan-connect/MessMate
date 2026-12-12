@@ -77,6 +77,7 @@ public static class DependencyInjection
         services.AddScoped<IEditPermissionRepository, EditPermissionRepository>();
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
         services.AddScoped<IDepositRepository, DepositRepository>();
+        services.AddScoped<IBillRepository, BillRepository>();
 
         return services;
     }

@@ -7,6 +7,7 @@ import { useApp } from './auth/AppContext'
 import { Layout } from './components/Layout'
 import { AuthPage } from './pages/AuthPage'
 import { BazarPage } from './pages/BazarPage'
+import { BillsPage } from './pages/BillsPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { DepositsPage } from './pages/DepositsPage'
 import { MealsPage } from './pages/MealsPage'
@@ -50,6 +51,7 @@ export default function App() {
         <Route path="meals" element={<MealsPage />} />
         <Route path="bazar" element={<BazarPage />} />
         <Route path="deposits" element={<DepositsPage />} />
+        <Route path="bills" element={<BillsPage />} />
         <Route path="members" element={<MembersPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

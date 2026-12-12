@@ -58,6 +58,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     /// <summary>Meal-fund deposits.</summary>
     public DbSet<Deposit> Deposits => Set<Deposit>();
 
+    /// <summary>Shared bills (electricity, gas, cook, ...).</summary>
+    public DbSet<Bill> Bills => Set<Bill>();
+
     /// <summary>The append-only change history.</summary>
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 

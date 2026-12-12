@@ -1,8 +1,8 @@
 // One function per API endpoint the UI uses.
 import { api } from './client'
 import type {
-  Application, AuthResponse, BazarEntry, BazarMonth, Dashboard, DayMeals, DepositMonth,
-  ItemCategory, MealBoard, MeasureUnit, Member, MessDetails, MessSettings, MessSummary, ProfileRequest,
+  Application, AuthResponse, BazarEntry, BazarMonth, BillCategory, BillMonth, Dashboard, DayMeals, DepositMonth,
+  ItemCategory, MealBoard, MeasureUnit, Member, MessDetails, MessSettings, MessSummary, MyBills, ProfileRequest,
 } from './types'
 
 const month = (year: number, m: number) => `year=${year}&month=${m}`
@@ -79,4 +79,12 @@ export const depositApi = {
   record: (messId: string, memberId: string, amount: number, date: string, note: string) =>
     api(`/messes/${messId}/deposits`, { method: 'POST', body: { memberId, amount, date, note: note || null } }),
   remove: (messId: string, depositId: string) => api(`/messes/${messId}/deposits/${depositId}`, { method: 'DELETE' }),
+}
+
+export const billApi = {
+  month: (messId: string, year: number, m: number) => api<BillMonth>(`/messes/${messId}/bills?${month(year, m)}`),
+  mine: (messId: string, year: number, m: number) => api<MyBills>(`/messes/${messId}/bills/mine?${month(year, m)}`),
+  record: (messId: string, category: BillCategory, amount: number, date: string, note: string) =>
+    api(`/messes/${messId}/bills`, { method: 'POST', body: { category, amount, date, note: note || null } }),
+  remove: (messId: string, billId: string) => api(`/messes/${messId}/bills/${billId}`, { method: 'DELETE' }),
 }

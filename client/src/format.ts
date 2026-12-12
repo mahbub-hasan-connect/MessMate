@@ -14,3 +14,7 @@ export const monthLabel = (year: number, month: number) =>
   new Date(year, month - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' })
 
 export const categoryLabel = (category: string) => (category === 'FishAndMeat' ? 'Fish & Meat' : category)
+
+const BILL_LABELS: Record<string, string> = { Cook: 'Cook (bua)', EidBonus: 'Eid bonus' }
+
+export const billLabel = (category: string) => BILL_LABELS[category] ?? category

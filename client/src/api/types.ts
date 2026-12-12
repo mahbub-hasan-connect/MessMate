@@ -124,6 +124,34 @@ export interface DepositMonth {
   deposits: Deposit[]
 }
 
+export type BillCategory = 'Electricity' | 'Gas' | 'Water' | 'Internet' | 'Cook' | 'EidBonus' | 'Miscellaneous'
+
+export const BILL_CATEGORIES: BillCategory[] = ['Electricity', 'Gas', 'Water', 'Internet', 'Cook', 'EidBonus', 'Miscellaneous']
+
+export interface Bill {
+  billId: string
+  category: BillCategory
+  amount: number
+  date: string
+  note: string | null
+}
+
+export interface BillMonth {
+  year: number
+  month: number
+  total: number
+  bills: Bill[]
+}
+
+export interface MyBills {
+  year: number
+  month: number
+  residentCount: number
+  rent: number
+  lines: { category: BillCategory; total: number; myShare: number }[]
+  otherBillsTotal: number
+}
+
 export interface MemberSettlementRow {
   memberId: string
   fullName: string

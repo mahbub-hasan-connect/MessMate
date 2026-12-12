@@ -1,0 +1,33 @@
+using MessMate.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace MessMate.Infrastructure.Persistence.Configurations;
+
+/// <summary>Table setup for <see cref="Bill"/>.</summary>
+internal sealed class BillConfiguration : IEntityTypeConfiguration<Bill>
+{
+    public void Configure(EntityTypeBuilder<Bill> builder)
+    {
+        builder.ToTable("Bills");
+        builder.HasKey(b => b.Id);
+
+        builder.Property(b => b.Category).HasConversion<string>().HasMaxLength(20);
+        builder.Property(b => b.Note).HasMaxLength(Bill.NoteMaxLength);
+
+        // "My bills" and the bill list read all bills of one month at once.
+        builder.HasIndex(b => b.MonthPeriodId);
+
+        builder.HasOne<Mess>()
+            .WithMany()
+            .HasForeignKey(b => b.MessId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Why Restrict: SQL Server refuses two cascade paths into one table
+        // (Mess → Bills and Mess → MonthPeriods → Bills).
+        builder.HasOne<MonthPeriod>()
+            .WithMany()
+            .HasForeignKey(b => b.MonthPeriodId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
