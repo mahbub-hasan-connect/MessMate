@@ -2,7 +2,7 @@ import {
   Alert, Box, Button, Card, CardContent, LinearProgress, MenuItem, Stack, Table, TableBody,
   TableCell, TableHead, TableRow, TextField, Typography,
 } from '@mui/material'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { mealApi, messApi } from '../api/endpoints'
 import { useApp } from '../auth/AppContext'
 import { todayIso } from '../format'
@@ -18,12 +18,10 @@ export function MealsPage() {
 
   const [form, setForm] = useState({ memberId: '', from: todayIso(), to: todayIso(), count: 2 })
   const [message, setMessage] = useState<Message>(null)
-  const [autoMeals, setAutoMeals] = useState(0)
+  // What the Manager typed; null = show the saved setting.
+  const [autoDraft, setAutoDraft] = useState<number | null>(null)
+  const autoMeals = autoDraft ?? mess?.autoMealsPerDay ?? 0
   const [autoMessage, setAutoMessage] = useState<Message>(null)
-
-  useEffect(() => {
-    if (mess) setAutoMeals(mess.autoMealsPerDay)
-  }, [mess])
 
   const save = async () => {
     setMessage(null)
@@ -48,6 +46,7 @@ export function MealsPage() {
       })
       setAutoMessage({ type: 'success', text: autoMeals === 0 ? 'Auto count is off.' : `Auto count set to ${autoMeals}.` })
       await Promise.all([reloadMess(), reload()])
+      setAutoDraft(null)
     } catch (e) {
       setAutoMessage({ type: 'error', text: e instanceof Error ? e.message : 'Could not save the auto count.' })
     }
@@ -112,7 +111,7 @@ export function MealsPage() {
                   type="number"
                   label="Auto meals per day"
                   value={autoMeals}
-                  onChange={(e) => setAutoMeals(Number(e.target.value))}
+                  onChange={(e) => setAutoDraft(Number(e.target.value))}
                   slotProps={{ htmlInput: { min: 0, max: 10 } }}
                   sx={{ width: 160 }}
                 />
