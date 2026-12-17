@@ -176,6 +176,7 @@ public sealed class BillServiceTests
         var paid = await _billService.GetMineAsync(_aliceId, _messId, 2026, 11);
         Assert.Equal((0m, BillPaymentStatus.Paid, 2), (paid.Due, paid.Status, paid.Payments.Count));
         Assert.Contains(_audit.Entries, e => e.Action == "BillPaymentRecorded");
+        Assert.Equal([2000m, 3000m], (await _billService.ListMonthAsync(_managerId, _messId, 2026, 11)).Payments.Select(p => p.Amount));
     }
 
     [Fact]

@@ -158,6 +158,7 @@ public sealed class BillService(
         MessAccess.RequireManager(mess, userId);
 
         var bills = await ListBillsAsync(messId, year, month, cancellationToken);
+        var account = await BuildAccountAsync(mess, userId, year, month, cancellationToken);
 
         return new BillMonthResponse(
             year,
@@ -171,7 +172,8 @@ public sealed class BillService(
             await ToResponsesAsync(
                 mess,
                 bills.OrderByDescending(b => b.Date).ThenByDescending(b => b.CreatedAtUtc).ToList(),
-                cancellationToken));
+                cancellationToken),
+            account.Payments);
     }
 
     /// <summary>

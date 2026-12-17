@@ -48,8 +48,12 @@ public sealed class MessesController(MessService messService) : ControllerBase
         CancellationToken cancellationToken) =>
         Ok(await messService.PublishRulesAsync(User.GetUserId(), messId, request, cancellationToken));
 
-    /// <summary>Shows a mess's name and current rules for a join code, before applying.</summary>
+    /// <summary>
+    /// Shows a mess's name and current rules for a join code, so the sign-up page can show the
+    /// rules before an account exists. Open to anyone with the code; returns nothing private.
+    /// </summary>
     [HttpGet("join/{joinCode}")]
+    [AllowAnonymous]
     public async Task<ActionResult<JoinPreviewResponse>> PreviewJoin(string joinCode, CancellationToken cancellationToken) =>
         Ok(await messService.PreviewByJoinCodeAsync(joinCode, cancellationToken));
 

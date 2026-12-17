@@ -54,12 +54,14 @@ public sealed record CategoryTotal(BillCategory Category, decimal Total);
 /// <param name="Total">Sum of all bills.</param>
 /// <param name="Categories">Total per kind of bill (flat rent first).</param>
 /// <param name="Bills">The bills, newest first.</param>
+/// <param name="Payments">Every bill payment recorded this month, oldest first.</param>
 public sealed record BillMonthResponse(
     int Year,
     int Month,
     decimal Total,
     IReadOnlyList<CategoryTotal> Categories,
-    IReadOnlyList<BillResponse> Bills);
+    IReadOnlyList<BillResponse> Bills,
+    IReadOnlyList<BillPaymentResponse> Payments);
 
 /// <summary>Whether a member has paid their rent and bills for a month.</summary>
 public enum BillPaymentStatus
