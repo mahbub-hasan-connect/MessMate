@@ -24,15 +24,17 @@ with the meal money.
 
 | Area | Implemented |
 | --- | --- |
-| Accounts | Register / login with ASP.NET Core Identity + JWT, lockout after 5 failed attempts |
-| Membership | Create a mess (creator becomes Manager), join by 8-character code, Manager approves → activates, versioned mess rules |
-| Meals | 3 meals/day by default; members change their own meals until a cut-off time the night before; Manager can change anyone's; guest meals; monthly meal board |
-| Bazar | Memo with item lines (quantity, unit, price), unit conversion (500 g → 0.5 kg), Manager approval; only approved bazar counts |
-| Deposits | Manager records money received; visible to all members |
+| Sign-up | A home page with **Create a mess** / **Join a mess**. One form creates the account, the personal profile and the mess (or joins one with its 8-character code), then opens the dashboard directly |
+| Mess rules | New messes start with a default "Resident Rules and Agreement". Joining shows the rules and needs an "I agree" tick. The manager can edit them; each edit is a new version that every member must accept again |
+| Roles | Manager, **co-hosts** (any number; they may enter meals and bazar for everyone and nothing else) and members. The manager can remove a member who left and make a new join code |
+| Meals | Daily entry sheet for everyone, date ranges (e.g. 0 meals while away), optional auto count per day, members change their own meals until a cut-off time the night before. No meals before the day a member moved in |
+| Bazar | Memo with item lines (quantity, unit, price) and item-name suggestions while typing. "RICE", "rice" and "RicE" are stored as one item ("Rice"), so the charts never split them. Manager approval; only approved bazar counts |
+| Deposits | Manager records money received; per-member totals (members at 0 are listed too) and a per-member filter |
+| Bills | Flat rent, gas, electricity, water, internet, cook, Eid bonus and others. A totals board, then a member board: each bill splits equally by default, or with **custom amounts** for some members (e.g. the master bedroom) while the rest split the remainder. Payments per member with Paid / Partly paid / Due, "mark paid", and copying last month's bills |
 | Settlement | Meal rate, each member's cost and balance (running estimate while the month is open), closing a finished month locks its records |
-| Rent | Monthly room rent per member, kept separate from meal cost |
-| Dashboard | Meal rate, my balance, meals to cook today, cash in hand, bazar per day and per category charts, member balances |
-| Audit log | Every change to meals, bazar, deposits and month closing is recorded (who, when, before, after) |
+| Dashboards | One scrolling page per role with a sidebar that highlights the section on screen. General dashboard (meal rate, total meals, expense, deposit, net balance, spending by date and by item, members' meal balances) for everyone; "My dashboard" with a meal board and a rent & bills board |
+| Privacy | Members see the shared meal account only. Personal details, rent and bill shares are returned only to the member themselves and the manager; the API answers 403 otherwise. Profile changes by a member wait for the manager's approval |
+| Audit log | Every change to meals, bazar, deposits, bills and month closing is recorded (who, when, before, after) |
 
 ## Architecture
 
@@ -107,4 +109,5 @@ dotnet test
 ## Not done yet
 
 Planned, in this order: integration tests against a real database, GitHub Actions CI, Docker Compose,
-deployment, rent payment tracking, leaving the mess / transferring the Manager role from the UI.
+deployment, transferring the Manager role from the UI, setting a member's move-in date by hand, and a
+mobile layout for the sidebar.
