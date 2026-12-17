@@ -320,4 +320,50 @@ public sealed class BazarServiceTests
         Assert.Contains("BazarCreated", actions);
         Assert.Contains("BazarApproved", actions);
     }
+
+    // ------------------------------------------------------------------ One spelling per item
+
+    private Task<BazarEntryResponse> BuyAsync(string typedName, decimal price) =>
+        _bazarService.CreateAsync(_aliceId, _messId, new CreateBazarRequest(
+            null, Today, null, [new BazarLineRequest(null, typedName, ItemCategory.Grocery, 1, MeasureUnit.Kg, null, price)]));
+
+    [Theory]
+    [InlineData("RICE")]
+    [InlineData("rice")]
+    [InlineData("  RicE ")]
+    public async Task TypedName_OfACatalogItem_IsStoredAsThatItem(string typed)
+    {
+        await SetUpAsync();
+
+        var line = Assert.Single((await BuyAsync(typed, 80)).Lines);
+
+        Assert.Equal("Rice", line.ItemName);
+        Assert.NotNull(line.ItemId);
+    }
+
+    [Fact]
+    public async Task NewName_IsTidied_AndLaterSpellingsReuseIt()
+    {
+        await SetUpAsync();
+
+        var first = await BuyAsync("red   CHILLI ", 60);
+        await _bazarService.ApproveAsync(_managerId, _messId, first.EntryId);
+        var second = await BuyAsync("RED chilli", 40);
+
+        Assert.Equal("Red Chilli", Assert.Single(first.Lines).ItemName);
+        Assert.Equal("Red Chilli", Assert.Single(second.Lines).ItemName);
+    }
+
+    [Fact]
+    public async Task ItemNameSuggestions_ListEachItemOnce_IgnoringCase()
+    {
+        await SetUpAsync();
+        var entry = await BuyAsync("red chilli", 60);
+        await _bazarService.ApproveAsync(_managerId, _messId, entry.EntryId);
+
+        var names = await _catalogService.ListItemNamesAsync(_aliceId, _messId);
+
+        Assert.Single(names, n => n.Name.Equals("Red Chilli", StringComparison.OrdinalIgnoreCase));
+        Assert.Single(names, n => n.Name.Equals("Rice", StringComparison.OrdinalIgnoreCase));
+    }
 }

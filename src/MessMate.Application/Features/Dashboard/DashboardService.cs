@@ -3,6 +3,7 @@ using MessMate.Application.Common.Interfaces;
 using MessMate.Application.Features.Bills;
 using MessMate.Application.Features.Meals;
 using MessMate.Application.Features.Settlement;
+using MessMate.Domain.Common;
 using MessMate.Domain.Entities;
 using MessMate.Domain.Enums;
 
@@ -104,6 +105,7 @@ public sealed class DashboardService(
                 myRow?.Balance ?? 0,
                 me.MonthlyRent),
             ByCategory(approved),
+            ByItem(approved),
             approved
                 .GroupBy(e => e.Date)
                 .OrderBy(g => g.Key)
@@ -135,6 +137,33 @@ public sealed class DashboardService(
             .ToList();
 
         return onlyMemberId is not null && days.Count == 0 ? null : days.Sum(d => d.Count);
+    }
+
+    /// <summary>Most items shown by name on the item chart; the rest are added up as "Others".</summary>
+    public const int TopItems = 8;
+
+    /// <summary>
+    /// Spending per item. Lines are grouped by <see cref="ItemNames.Key"/>, so "Rice" and "rice"
+    /// are one slice; the slice is labelled with the newest spelling.
+    /// </summary>
+    public static List<ItemSpend> ByItem(IEnumerable<BazarEntry> entries)
+    {
+        var items = entries
+            .OrderByDescending(e => e.Date)
+            .SelectMany(e => e.Lines)
+            .GroupBy(l => ItemNames.Key(l.ItemName))
+            .Select(g => new ItemSpend(g.First().ItemName, g.Sum(l => l.LineTotal)))
+            .OrderByDescending(i => i.Amount)
+            .ToList();
+
+        if (items.Count <= TopItems)
+        {
+            return items;
+        }
+
+        var top = items.Take(TopItems - 1).ToList();
+        top.Add(new ItemSpend("Others", items.Skip(TopItems - 1).Sum(i => i.Amount)));
+        return top;
     }
 
     // Category totals come from bazar lines, because one bazar trip usually mixes categories.

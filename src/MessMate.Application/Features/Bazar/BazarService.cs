@@ -258,7 +258,11 @@ public sealed class BazarService(
         }
     }
 
-    /// <summary>Turns request lines into drafts, filling name, category and base unit from the catalog.</summary>
+    /// <summary>
+    /// Turns request lines into drafts, filling name, category and base unit from the catalog.
+    /// A typed name is matched to a known item ignoring case and spaces, so "RICE", "rice" and
+    /// " RicE " all become the same item and charts never split one item into several.
+    /// </summary>
     private async Task<IReadOnlyCollection<BazarLineDraft>> BuildDraftsAsync(
         Guid messId,
         IReadOnlyList<BazarLineRequest>? lines,
@@ -269,7 +273,12 @@ public sealed class BazarService(
             throw new DomainException("A bazar entry needs at least one line.");
         }
 
-        var catalog = (await catalogRepository.ListAsync(messId, cancellationToken)).ToDictionary(i => i.Id);
+        var catalogItems = await catalogRepository.ListAsync(messId, cancellationToken);
+        var catalog = catalogItems.ToDictionary(i => i.Id);
+        var catalogByName = catalogItems
+            .GroupBy(i => ItemNames.Key(i.Name))
+            .ToDictionary(g => g.Key, g => g.OrderBy(i => i.IsArchived).First());
+        var usedNames = await UsedCustomNamesAsync(messId, cancellationToken);
 
         return lines.Select(line =>
         {
@@ -285,8 +294,7 @@ public sealed class BazarService(
                     throw new DomainException($"Give either a catalog item or a custom name, not both ('{item.Name}').");
                 }
 
-                return new BazarLineDraft(
-                    item.Id, item.Name, item.Category, line.Quantity, line.Unit, item.BaseUnit, line.UnitPrice, line.LineTotal);
+                return FromCatalog(item, line);
             }
 
             if (string.IsNullOrWhiteSpace(line.CustomItemName))
@@ -294,10 +302,21 @@ public sealed class BazarService(
                 throw new DomainException("Each line needs a catalog item or a custom item name.");
             }
 
+            var key = ItemNames.Key(line.CustomItemName);
+
+            // A typed name that is really a catalog item is stored as that item.
+            if (catalogByName.TryGetValue(key, out var known))
+            {
+                return FromCatalog(known, line);
+            }
+
+            // Otherwise keep the spelling the mess already uses, or tidy a brand-new name.
+            var name = usedNames.GetValueOrDefault(key) ?? ItemNames.Canonical(line.CustomItemName);
+
             // A one-off item is tracked in the base unit of whatever unit was typed (500 g → kg).
             return new BazarLineDraft(
                 null,
-                line.CustomItemName,
+                name,
                 line.CustomCategory ?? ItemCategory.Others,
                 line.Quantity,
                 line.Unit,
@@ -305,6 +324,27 @@ public sealed class BazarService(
                 line.UnitPrice,
                 line.LineTotal);
         }).ToList();
+    }
+
+    private static BazarLineDraft FromCatalog(CatalogItem item, BazarLineRequest line) =>
+        new(item.Id, item.Name, item.Category, line.Quantity, line.Unit, item.BaseUnit, line.UnitPrice, line.LineTotal);
+
+    /// <summary>Name key → spelling of custom (non-catalog) items on approved bazar of the last year, newest spelling first.</summary>
+    private async Task<Dictionary<string, string>> UsedCustomNamesAsync(Guid messId, CancellationToken cancellationToken)
+    {
+        var since = LocalTime.Today(timeProvider).AddDays(-CatalogService.ItemNameLookbackDays);
+        var names = new Dictionary<string, string>();
+
+        foreach (var line in (await bazarRepository.ListApprovedSinceAsync(messId, since, cancellationToken))
+                     .OrderByDescending(e => e.Date)
+                     .ThenByDescending(e => e.CreatedAtUtc)
+                     .SelectMany(e => e.Lines)
+                     .Where(l => l.ItemId is null))
+        {
+            names.TryAdd(ItemNames.Key(line.ItemName), line.ItemName);
+        }
+
+        return names;
     }
 
     private async Task<string> BuyerNameAsync(Mess mess, BazarEntry entry, CancellationToken cancellationToken)

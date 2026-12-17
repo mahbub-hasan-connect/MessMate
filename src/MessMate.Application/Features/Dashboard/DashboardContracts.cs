@@ -63,6 +63,11 @@ public sealed record MyDashboardResponse(
 /// <param name="Amount">BDT spent.</param>
 public sealed record CategorySpend(ItemCategory Category, decimal Amount);
 
+/// <summary>Approved bazar spending on one item (all spellings of a name counted together).</summary>
+/// <param name="Name">Item name, e.g. "Rice", or "Others" for the small items grouped together.</param>
+/// <param name="Amount">BDT spent.</param>
+public sealed record ItemSpend(string Name, decimal Amount);
+
 /// <summary>Approved bazar spending of one day.</summary>
 /// <param name="Date">The day.</param>
 /// <param name="Amount">BDT spent.</param>
@@ -82,6 +87,7 @@ public sealed record DailySpend(DateOnly Date, decimal Amount);
 /// <param name="MealsToday">Meals the cook must prepare today (null when viewing another month).</param>
 /// <param name="Me">The signed-in member's numbers.</param>
 /// <param name="BazarByCategory">Spending per category, largest first.</param>
+/// <param name="BazarByItem">Spending per food item, largest first (the smallest grouped as "Others").</param>
 /// <param name="DailyBazar">Spending per day, in date order.</param>
 /// <param name="Members">Every member's settlement line.</param>
 public sealed record DashboardResponse(
@@ -98,5 +104,6 @@ public sealed record DashboardResponse(
     int? MealsToday,
     MyMonthSummary Me,
     IReadOnlyList<CategorySpend> BazarByCategory,
+    IReadOnlyList<ItemSpend> BazarByItem,
     IReadOnlyList<DailySpend> DailyBazar,
     IReadOnlyList<MemberSettlementRow> Members);

@@ -109,7 +109,7 @@ public sealed class CatalogService(
             .Where(i => !i.IsArchived)
             .Select(i => new ItemNameSuggestion(i.Name, i.Category, i.BaseUnit, i.Id))
             .ToList();
-        var known = suggestions.Select(s => s.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var known = suggestions.Select(s => ItemNames.Key(s.Name)).ToHashSet();
 
         var since = LocalTime.Today(timeProvider).AddDays(-ItemNameLookbackDays);
         var usedLines = (await bazarRepository.ListApprovedSinceAsync(messId, since, cancellationToken))
@@ -122,7 +122,7 @@ public sealed class CatalogService(
         foreach (var line in usedLines)
         {
             var name = line.ItemName.Trim();
-            if (name.Length > 0 && known.Add(name))
+            if (name.Length > 0 && known.Add(ItemNames.Key(name)))
             {
                 suggestions.Add(new ItemNameSuggestion(name, line.Category, line.Unit, null));
             }
@@ -246,8 +246,7 @@ public sealed class CatalogService(
     private async Task EnsureUniqueNameAsync(Guid messId, string name, Guid? exceptItemId, CancellationToken cancellationToken)
     {
         var items = await catalogRepository.ListAsync(messId, cancellationToken);
-        var clash = items.Any(i =>
-            i.Id != exceptItemId && string.Equals(i.Name, name?.Trim(), StringComparison.OrdinalIgnoreCase));
+        var clash = items.Any(i => i.Id != exceptItemId && ItemNames.Key(i.Name) == ItemNames.Key(name));
 
         if (clash)
         {
