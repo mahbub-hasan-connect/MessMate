@@ -8,7 +8,7 @@ using MessMate.Tests.Application.Fakes;
 namespace MessMate.Tests.Application;
 
 /// <summary>
-/// Meal-fund deposits and member rent. The clock is 23 Nov 2026, 15:00 Bangladesh time;
+/// Meal-fund deposits. The clock is 23 Nov 2026, 15:00 Bangladesh time;
 /// the Manager and Alice moved in that day.
 /// </summary>
 public sealed class DepositServiceTests
@@ -65,6 +65,21 @@ public sealed class DepositServiceTests
         Assert.Equal(2500.56m, month.Total); // 500.555 is rounded to 500.56
         Assert.All(month.Deposits, d => Assert.Equal("Alice", d.MemberName));
         Assert.Equal(2, _audit.Entries.Count(e => e.Action == "DepositRecorded"));
+    }
+
+    [Fact]
+    public async Task Month_ShowsEachMembersTotal_IncludingThoseWhoGaveNothing()
+    {
+        await SetUpAsync();
+
+        await _depositService.RecordAsync(_managerId, _messId, new RecordDepositRequest(_aliceMemberId, 2000, Today, null));
+        await _depositService.RecordAsync(_managerId, _messId, new RecordDepositRequest(_aliceMemberId, 1000, Today.AddDays(-1), null));
+
+        var byMember = (await _depositService.ListMonthAsync(_managerId, _messId, 2026, 11)).ByMember;
+
+        Assert.Equal(
+            [("Alice", 3000m, 2, (DateOnly?)Today), ("Manager", 0m, 0, null)],
+            byMember.Select(t => (t.MemberName, t.Total, t.Count, t.LastDate)).ToList());
     }
 
     [Fact]

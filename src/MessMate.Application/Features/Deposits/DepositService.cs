@@ -3,6 +3,7 @@ using MessMate.Application.Common.Exceptions;
 using MessMate.Application.Common.Interfaces;
 using MessMate.Domain.Common;
 using MessMate.Domain.Entities;
+using MessMate.Domain.Enums;
 
 namespace MessMate.Application.Features.Deposits;
 
@@ -97,8 +98,27 @@ public sealed class DepositService(
             : await depositRepository.ListByMonthAsync(period.Id, cancellationToken);
 
         var userIdByMember = mess.Members.ToDictionary(m => m.Id, m => m.UserId);
+        var listed = mess.Members
+            .Where(m => m.Status == MembershipStatus.Active || deposits.Any(d => d.MessMemberId == m.Id))
+            .ToList();
         var names = await profileRepository.GetNamesAsync(
-            deposits.Select(d => userIdByMember[d.MessMemberId]), cancellationToken);
+            listed.Select(m => m.UserId).Concat(deposits.Select(d => userIdByMember[d.MessMemberId])),
+            cancellationToken);
+
+        var byMember = listed
+            .Select(m =>
+            {
+                var own = deposits.Where(d => d.MessMemberId == m.Id).ToList();
+                return new MemberDepositTotal(
+                    m.Id,
+                    names[m.UserId],
+                    own.Sum(d => d.Amount),
+                    own.Count,
+                    own.Count == 0 ? null : own.Max(d => d.Date));
+            })
+            .OrderByDescending(t => t.Total)
+            .ThenBy(t => t.MemberName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
         return new DepositMonthResponse(
             year,
@@ -108,7 +128,8 @@ public sealed class DepositService(
                 .OrderByDescending(d => d.Date)
                 .ThenByDescending(d => d.CreatedAtUtc)
                 .Select(d => DepositResponse.From(d, names[userIdByMember[d.MessMemberId]]))
-                .ToList());
+                .ToList(),
+            byMember);
     }
 
     private async Task<string> NameAsync(MessMember member, CancellationToken cancellationToken) =>

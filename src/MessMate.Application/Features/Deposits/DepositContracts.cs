@@ -39,8 +39,23 @@ public sealed record DepositResponse(
 /// <param name="Month">Month (1-12).</param>
 /// <param name="Total">Sum of all deposits.</param>
 /// <param name="Deposits">The deposits, newest first.</param>
+/// <param name="ByMember">How much each member deposited this month (current members always listed, even at 0), highest first.</param>
 public sealed record DepositMonthResponse(
     int Year,
     int Month,
     decimal Total,
-    IReadOnlyList<DepositResponse> Deposits);
+    IReadOnlyList<DepositResponse> Deposits,
+    IReadOnlyList<MemberDepositTotal> ByMember);
+
+/// <summary>One member's deposits in a month.</summary>
+/// <param name="MemberId">The member.</param>
+/// <param name="MemberName">Their name.</param>
+/// <param name="Total">Sum of their deposits.</param>
+/// <param name="Count">How many deposits.</param>
+/// <param name="LastDate">Their latest deposit day, if any.</param>
+public sealed record MemberDepositTotal(
+    Guid MemberId,
+    string MemberName,
+    decimal Total,
+    int Count,
+    DateOnly? LastDate);
