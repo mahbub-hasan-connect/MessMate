@@ -5,7 +5,7 @@ import RestaurantOutlinedIcon from '@mui/icons-material/RestaurantOutlined'
 import ShoppingBasketOutlinedIcon from '@mui/icons-material/ShoppingBasketOutlined'
 import { Box, Button, Container, Grid, Stack, Typography } from '@mui/material'
 import { Link as RouterLink } from 'react-router-dom'
-import { BRAND_GRADIENT } from '../brand'
+import { BRAND_BLUE, BRAND_GRADIENT, BRAND_INK } from '../brand'
 
 const features = [
   { icon: <RestaurantOutlinedIcon />, title: 'Meals & meal rate', text: 'Daily meal counts, a live meal rate and every member’s balance.' },
@@ -19,7 +19,7 @@ const YEAR = new Date().getFullYear()
 /** First screen for visitors: what MessMate is, and one button that leads to sign in / sign up. */
 export function LandingPage() {
   return (
-    <Box sx={{ minHeight: '100vh', background: BRAND_GRADIENT, color: 'common.white', display: 'flex', flexDirection: 'column' }}>
+    <Box sx={{ minHeight: '100vh', background: BRAND_GRADIENT, color: BRAND_INK, display: 'flex', flexDirection: 'column' }}>
       <Container maxWidth="md" sx={{ pt: 4 }}>
         <Typography variant="h5" sx={{ fontWeight: 800, letterSpacing: 0.5 }}>
           MessMate
@@ -43,14 +43,14 @@ export function LandingPage() {
             variant="contained"
             endIcon={<ArrowForwardIcon />}
             sx={{
-              bgcolor: 'common.white',
-              color: '#1e3a8a',
+              bgcolor: BRAND_BLUE,
+              color: 'common.white',
               fontWeight: 700,
               px: 4,
               py: 1.5,
               borderRadius: 99,
-              boxShadow: '0 10px 30px rgba(15, 23, 42, 0.3)',
-              '&:hover': { bgcolor: 'grey.100' },
+              boxShadow: '0 10px 24px rgba(29, 111, 216, 0.3)',
+              '&:hover': { bgcolor: '#155bb5' },
             }}
           >
             Get started
@@ -65,18 +65,18 @@ export function LandingPage() {
                   height: '100%',
                   p: 2.5,
                   borderRadius: 3,
-                  bgcolor: 'rgba(255, 255, 255, 0.12)',
-                  border: '1px solid rgba(255, 255, 255, 0.25)',
-                  backdropFilter: 'blur(8px)',
+                  bgcolor: 'rgba(255, 255, 255, 0.7)',
+                  border: '1px solid rgba(29, 111, 216, 0.12)',
+                  boxShadow: '0 6px 20px rgba(29, 111, 216, 0.08)',
                 }}
               >
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
-                  {f.icon}
+                  <Box sx={{ color: BRAND_BLUE, display: 'flex' }}>{f.icon}</Box>
                   <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
                     {f.title}
                   </Typography>
                 </Stack>
-                <Typography variant="body2" sx={{ opacity: 0.85 }}>
+                <Typography variant="body2" sx={{ opacity: 0.75 }}>
                   {f.text}
                 </Typography>
               </Box>
@@ -85,13 +85,10 @@ export function LandingPage() {
         </Grid>
       </Container>
 
-      <Box component="footer" sx={{ borderTop: '1px solid rgba(255, 255, 255, 0.2)', py: 3 }}>
-        <Container maxWidth="md">
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ justifyContent: 'space-between', opacity: 0.85 }}>
-            <Typography variant="body2">Developed by M Hasan</Typography>
-            <Typography variant="body2">© {YEAR} MessMate</Typography>
-          </Stack>
-        </Container>
+      <Box component="footer" sx={{ py: 1.5, textAlign: 'center', opacity: 0.6 }}>
+        <Typography variant="caption">
+          © {YEAR} MessMate · Developed by Md. Mahbub Hasan
+        </Typography>
       </Box>
     </Box>
   )

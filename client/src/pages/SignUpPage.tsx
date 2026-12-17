@@ -2,7 +2,7 @@ import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined'
 import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined'
 import {
   Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Link, Stack, TextField,
-  ToggleButton, ToggleButtonGroup, Typography,
+  Typography,
 } from '@mui/material'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -41,8 +41,8 @@ export function SignUpPage() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const changeRole = (value: Role | null) => {
-    if (!value || value === role) return
+  const changeRole = (value: Role) => {
+    if (value === role) return
     setParams({ role: value }, { replace: true })
     setAgreed(false) // the terms differ: default rules for a new mess, the mess's own rules for a member
   }
@@ -103,22 +103,30 @@ export function SignUpPage() {
           <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
             I am signing up as
           </Typography>
-          <ToggleButtonGroup exclusive fullWidth color="primary" value={role} onChange={(_, value: Role | null) => changeRole(value)}>
-            <ToggleButton value="manager" sx={{ py: 1.5, flexDirection: 'column', gap: 0.5, textTransform: 'none' }}>
-              <ManageAccountsOutlinedIcon />
-              <Typography sx={{ fontWeight: 700 }}>Manager</Typography>
-              <Typography variant="caption" color="text.secondary">
-                I start a new mess
-              </Typography>
-            </ToggleButton>
-            <ToggleButton value="member" sx={{ py: 1.5, flexDirection: 'column', gap: 0.5, textTransform: 'none' }}>
-              <GroupsOutlinedIcon />
-              <Typography sx={{ fontWeight: 700 }}>Member</Typography>
-              <Typography variant="caption" color="text.secondary">
-                I live in a mess that uses MessMate
-              </Typography>
-            </ToggleButton>
-          </ToggleButtonGroup>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+            {(
+              [
+                { value: 'manager', label: 'Join as Manager', hint: 'I start a new mess', icon: <ManageAccountsOutlinedIcon /> },
+                { value: 'member', label: 'Join as Member', hint: 'I have a mess code', icon: <GroupsOutlinedIcon /> },
+              ] as const
+            ).map((option) => (
+              <Button
+                key={option.value}
+                fullWidth
+                size="large"
+                variant={role === option.value ? 'contained' : 'outlined'}
+                startIcon={option.icon}
+                onClick={() => changeRole(option.value)}
+                aria-pressed={role === option.value}
+                sx={{ py: 1.25, borderRadius: 2, textTransform: 'none', flexDirection: 'column', alignItems: 'center' }}
+              >
+                <Typography sx={{ fontWeight: 700 }}>{option.label}</Typography>
+                <Typography variant="caption" sx={{ opacity: 0.8 }}>
+                  {option.hint}
+                </Typography>
+              </Button>
+            ))}
+          </Stack>
         </Box>
 
         <Box>

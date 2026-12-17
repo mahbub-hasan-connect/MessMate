@@ -1,6 +1,5 @@
-import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
 import {
-  AppBar, Box, Button, Chip, Drawer, List, ListItemButton, ListItemIcon, ListItemText, Toolbar, Typography,
+  AppBar, Avatar, Box, Button, Drawer, List, ListItemButton, ListItemIcon, ListItemText, Toolbar, Typography,
 } from '@mui/material'
 import { useEffect, useState, type ReactNode } from 'react'
 import { profileApi } from '../api/endpoints'
@@ -12,6 +11,18 @@ import { MonthPicker } from './MonthPicker'
 const DRAWER_WIDTH = 230
 /** A section counts as "current" once its top passes this share of the screen height. */
 const SPY_LINE = 0.35
+
+/** Avatar colour per role, so the role is clear at a glance. */
+const ROLE_COLORS = { Manager: '#f59e0b', 'Co-host': '#8b5cf6', Member: '#0ea5e9' } as const
+
+/** "Md. Mahbub Hasan" → "MH": first letters of the first and last name. */
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter((p) => /[A-Za-z0-9]/.test(p.replace(/\./g, '')) && !p.endsWith('.'))
+  const words = parts.length > 0 ? parts : name.trim().split(/\s+/)
+  const first = words[0]?.[0] ?? '?'
+  const last = words.length > 1 ? words[words.length - 1][0] : ''
+  return (first + last).toUpperCase()
+}
 
 export interface PageSection {
   id: string
@@ -25,10 +36,11 @@ export interface PageSection {
  * the one being read while scrolling; clicking a name scrolls to it.
  */
 export function ScrollSpyLayout({ sections }: { sections: PageSection[] }) {
-  const { signOut, selectMess } = useApp()
+  const { signOut } = useApp()
   const { mess, isManager, isCoHost } = useMess()
   const { data: profile } = useLoad(() => profileApi.get(), [])
   const [active, setActive] = useState(sections[0]?.id)
+  const role = isManager ? 'Manager' : isCoHost ? 'Co-host' : 'Member'
 
   useEffect(() => {
     const onScroll = () => {
@@ -66,16 +78,26 @@ export function ScrollSpyLayout({ sections }: { sections: PageSection[] }) {
           <Typography variant="h6" sx={{ fontWeight: 700 }}>
             MessMate
           </Typography>
-          {/* Whose account this is and which mess is open, so nobody mixes up accounts. */}
           <Typography variant="body1" noWrap sx={{ flexGrow: 1, opacity: 0.9 }}>
-            {profile?.fullName}
-            {mess && ` · ${mess.name}`}
+            {mess?.name}
           </Typography>
-          {mess && <Chip size="small" label={isManager ? 'Manager' : isCoHost ? 'Co-host' : 'Member'} sx={{ bgcolor: 'rgba(255,255,255,0.2)', color: 'inherit' }} />}
           <MonthPicker />
-          <Button color="inherit" startIcon={<SwapHorizIcon />} onClick={() => selectMess(null)}>
-            Switch mess
-          </Button>
+          {/* Whose account this is and their role, so nobody mixes up accounts. */}
+          {profile && (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }} aria-label={`Signed in as ${profile.fullName}, ${role}`}>
+              <Avatar sx={{ width: 36, height: 36, fontSize: 15, fontWeight: 700, bgcolor: ROLE_COLORS[role], border: '2px solid rgba(255,255,255,0.8)' }}>
+                {initials(profile.fullName)}
+              </Avatar>
+              <Box sx={{ lineHeight: 1.1, display: { xs: 'none', sm: 'block' } }}>
+                <Typography variant="body2" noWrap sx={{ fontWeight: 700, maxWidth: 180 }}>
+                  {profile.fullName}
+                </Typography>
+                <Typography variant="caption" sx={{ opacity: 0.85 }}>
+                  {role}
+                </Typography>
+              </Box>
+            </Box>
+          )}
           <Button color="inherit" onClick={signOut}>
             Sign out
           </Button>

@@ -24,7 +24,7 @@ with the meal money.
 
 | Area | Implemented |
 | --- | --- |
-| Sign-up | A gradient home page with one **Get started** button that opens **Sign in / Sign up**. Sign-up asks *Manager* (names a new mess) or *Member* (types the mess's 8-character code), and needs **I agree to the Terms and Conditions** (the mess rules, opened from the link). One form creates the account, the personal profile and the mess membership, then opens the dashboard directly |
+| Sign-up | A light gradient home page with one **Get started** button that opens **Sign in / Sign up**. Sign-up has **Join as Manager** (names a new mess) and **Join as Member** (types the mess's 8-character code), and needs **I agree to the Terms and Conditions** (the mess rules, opened from the link). One form creates the account, the personal profile and the mess membership, then opens the dashboard directly |
 | Mess rules | New messes start with a default "Resident Rules and Agreement". Joining shows the rules and needs an "I agree" tick. The manager can edit them; each edit is a new version that every member must accept again |
 | Roles | Manager, **co-hosts** (any number; they may enter meals and bazar for everyone and nothing else) and members. The manager can remove a member who left and make a new join code |
 | Meals | Daily entry sheet for everyone, date ranges (e.g. 0 meals while away), optional auto count per day, members change their own meals until a cut-off time the night before. No meals before the day a member moved in |

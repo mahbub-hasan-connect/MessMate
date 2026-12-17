@@ -1,7 +1,6 @@
 import AccountCircleIcon from '@mui/icons-material/AccountCircle'
 import DashboardIcon from '@mui/icons-material/Dashboard'
 import EditCalendarIcon from '@mui/icons-material/EditCalendar'
-import GavelIcon from '@mui/icons-material/Gavel'
 import InsightsIcon from '@mui/icons-material/Insights'
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong'
 import RestaurantIcon from '@mui/icons-material/Restaurant'
@@ -15,7 +14,6 @@ import { MyDashboardSection } from '../sections/MyDashboardSection'
 import { MyMealsSection } from '../sections/MyMealsSection'
 import { MyProfileSection } from '../sections/MyProfileSection'
 import { OverviewSection } from '../sections/OverviewSection'
-import { RulesSection } from '../sections/RulesSection'
 import { useMess } from '../useMess'
 import { BazarPage } from './BazarPage'
 import { MealsPage } from './MealsPage'
@@ -40,7 +38,6 @@ export function MemberHome() {
           ]
         : []),
       { id: 'my-profile', label: 'My profile', icon: <AccountCircleIcon />, content: <MyProfileSection /> },
-      { id: 'rules', label: 'Mess rules', icon: <GavelIcon />, content: <RulesSection /> },
     ],
     [isCoHost],
   )
