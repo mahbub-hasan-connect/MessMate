@@ -27,6 +27,26 @@ internal sealed class MemberProfileRepository(AppDbContext dbContext) : IMemberP
     public void Add(MemberProfile profile) => dbContext.MemberProfiles.Add(profile);
 
     /// <inheritdoc />
+    public Task<ProfileChangeRequest?> FindPendingChangeAsync(Guid messMemberId, CancellationToken cancellationToken = default) =>
+        dbContext.ProfileChangeRequests.FirstOrDefaultAsync(
+            r => r.MessMemberId == messMemberId && r.Status == ProfileChangeStatus.Pending,
+            cancellationToken);
+
+    /// <inheritdoc />
+    public Task<ProfileChangeRequest?> FindChangeAsync(Guid messId, Guid requestId, CancellationToken cancellationToken = default) =>
+        dbContext.ProfileChangeRequests.FirstOrDefaultAsync(r => r.Id == requestId && r.MessId == messId, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ProfileChangeRequest>> ListPendingChangesAsync(Guid messId, CancellationToken cancellationToken = default) =>
+        await dbContext.ProfileChangeRequests
+            .Where(r => r.MessId == messId && r.Status == ProfileChangeStatus.Pending)
+            .OrderBy(r => r.RequestedAtUtc)
+            .ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public void AddChange(ProfileChangeRequest request) => dbContext.ProfileChangeRequests.Add(request);
+
+    /// <inheritdoc />
     public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
         dbContext.SaveChangesAsync(cancellationToken);
 }

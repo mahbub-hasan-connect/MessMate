@@ -12,7 +12,7 @@ namespace MessMate.Api.Controllers;
 [Authorize]
 public sealed class ProfileController(ProfileService profileService) : ControllerBase
 {
-    /// <summary>Creates the signed-in user's profile, or updates it if one already exists.</summary>
+    /// <summary>Creates the signed-in user's profile (400 if it already exists: changes go through the Manager).</summary>
     [HttpPost]
     public async Task<ActionResult<ProfileResponse>> Submit(
         SubmitProfileRequest request,

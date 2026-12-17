@@ -21,5 +21,19 @@ internal sealed class FakeMemberProfileRepository : IMemberProfileRepository
 
     public void Add(MemberProfile profile) => _byUserId[profile.UserId] = profile;
 
+    public List<ProfileChangeRequest> Changes { get; } = [];
+
+    public Task<ProfileChangeRequest?> FindPendingChangeAsync(Guid messMemberId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Changes.FirstOrDefault(r => r.MessMemberId == messMemberId && r.Status == ProfileChangeStatus.Pending));
+
+    public Task<ProfileChangeRequest?> FindChangeAsync(Guid messId, Guid requestId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Changes.FirstOrDefault(r => r.Id == requestId && r.MessId == messId));
+
+    public Task<IReadOnlyList<ProfileChangeRequest>> ListPendingChangesAsync(Guid messId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<ProfileChangeRequest>>(
+            Changes.Where(r => r.MessId == messId && r.Status == ProfileChangeStatus.Pending).OrderBy(r => r.RequestedAtUtc).ToList());
+
+    public void AddChange(ProfileChangeRequest request) => Changes.Add(request);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 }

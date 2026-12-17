@@ -1,4 +1,5 @@
 using MessMate.Application.Common.Interfaces;
+using MessMate.Domain.Common;
 using MessMate.Domain.Entities;
 
 namespace MessMate.Application.Features.Profiles;
@@ -11,10 +12,11 @@ namespace MessMate.Application.Features.Profiles;
 public sealed class ProfileService(IMemberProfileRepository repository)
 {
     /// <summary>
-    /// Creates the user's profile if none exists yet, otherwise updates the
-    /// existing one — a member can correct their details any time before
-    /// (or after) the Manager reviews their application.
+    /// Creates the user's profile. Once it exists, changes go through the mess Manager
+    /// (<see cref="ProfileChangeService"/>), so a member cannot quietly rewrite the details
+    /// they registered with.
     /// </summary>
+    /// <exception cref="DomainException">When the profile already exists or a field is invalid.</exception>
     /// <param name="userId">The signed-in user's id, taken from their access token.</param>
     /// <param name="request">The submitted details.</param>
     /// <param name="cancellationToken">Allows the caller to cancel the operation.</param>
@@ -25,16 +27,13 @@ public sealed class ProfileService(IMemberProfileRepository repository)
     {
         var details = ToDetails(request);
 
-        var profile = await repository.FindByUserIdAsync(userId, cancellationToken);
-        if (profile is null)
+        if (await repository.FindByUserIdAsync(userId, cancellationToken) is not null)
         {
-            profile = MemberProfile.Create(userId, details);
-            repository.Add(profile);
+            throw new DomainException("Your profile already exists. Ask your mess manager to approve changes from My profile.");
         }
-        else
-        {
-            profile.Update(details);
-        }
+
+        var profile = MemberProfile.Create(userId, details);
+        repository.Add(profile);
 
         await repository.SaveChangesAsync(cancellationToken);
 

@@ -29,6 +29,18 @@ public interface IMemberProfileRepository
     /// <param name="profile">The profile to add.</param>
     void Add(MemberProfile profile);
 
+    /// <summary>The member's pending profile change request in a mess, if any.</summary>
+    Task<ProfileChangeRequest?> FindPendingChangeAsync(Guid messMemberId, CancellationToken cancellationToken = default);
+
+    /// <summary>A profile change request by id, if it belongs to the mess.</summary>
+    Task<ProfileChangeRequest?> FindChangeAsync(Guid messId, Guid requestId, CancellationToken cancellationToken = default);
+
+    /// <summary>Every pending profile change request in a mess, oldest first.</summary>
+    Task<IReadOnlyList<ProfileChangeRequest>> ListPendingChangesAsync(Guid messId, CancellationToken cancellationToken = default);
+
+    /// <summary>Marks a new profile change request to be inserted on the next save.</summary>
+    void AddChange(ProfileChangeRequest request);
+
     /// <summary>Persists all pending changes.</summary>
     /// <param name="cancellationToken">Allows the caller to cancel the operation.</param>
     Task SaveChangesAsync(CancellationToken cancellationToken = default);

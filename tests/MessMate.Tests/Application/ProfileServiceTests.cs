@@ -38,19 +38,17 @@ public sealed class ProfileServiceTests
     }
 
     [Fact]
-    public async Task SubmitAsync_SecondTime_UpdatesInPlace_DoesNotDuplicate()
+    public async Task SubmitAsync_SecondTime_IsRefused_ChangesNeedTheManager()
     {
         var repository = new FakeMemberProfileRepository();
         var service = new ProfileService(repository);
         var userId = Guid.NewGuid();
 
         await service.SubmitAsync(userId, ValidRequest());
-        var updated = await service.SubmitAsync(
-            userId,
-            ValidRequest() with { FullName = "M. A. Samee", Institution = "BUET EEE" });
 
-        Assert.Equal("M. A. Samee", updated.FullName);
-        Assert.Equal("BUET EEE", updated.Institution);
+        await Assert.ThrowsAsync<DomainException>(() =>
+            service.SubmitAsync(userId, ValidRequest() with { FullName = "M. A. Samee" }));
+        Assert.Equal("Mohammad Adnan Samee", (await service.GetByUserIdAsync(userId))!.FullName);
         Assert.Equal(1, repository.Count);
     }
 

@@ -25,6 +25,7 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddScoped<ProfileService>();
+        services.AddScoped<ProfileChangeService>();
         services.AddScoped<MessService>();
         services.AddScoped<MealService>();
         services.AddScoped<PermissionService>();
