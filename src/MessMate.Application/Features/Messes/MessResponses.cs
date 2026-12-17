@@ -1,3 +1,4 @@
+using MessMate.Application.Features.Profiles;
 using MessMate.Domain.Entities;
 using MessMate.Domain.Enums;
 
@@ -55,3 +56,17 @@ public sealed record MemberResponse(
     bool IsCoHost,
     string? RoomNumber,
     DateTime? JoinedAtUtc);
+
+/// <summary>
+/// Everything a member entered when registering, plus their membership, for the Manager only
+/// (FR-PRIV-02). Never returned to other members.
+/// </summary>
+public sealed record MemberDetailsResponse(
+    Guid MemberId,
+    MemberRole Role,
+    bool IsCoHost,
+    MembershipStatus Status,
+    DateTime? JoinedAtUtc,
+    DateTime? LeftAtUtc,
+    int? AcceptedRulesVersion,
+    ProfileResponse? Profile);

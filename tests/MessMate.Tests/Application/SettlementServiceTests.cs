@@ -118,7 +118,7 @@ public sealed class SettlementServiceTests
     }
 
     [Fact]
-    public async Task Settlement_ForAMember_ContainsOnlyTheirOwnRow()
+    public async Task Settlement_IsTheSharedMealAccount_SoMembersSeeEveryRow()
     {
         await SetUpAsync();
         await PlayNovemberAsync();
@@ -126,8 +126,8 @@ public sealed class SettlementServiceTests
         var s = await _settlementService.GetAsync(_aliceId, _messId, 2026, 11);
 
         Assert.Equal(45m, s.MealRate);
-        var row = Assert.Single(s.Members);
-        Assert.Equal((_aliceMemberId, 1200m), (row.MemberId, row.Balance));
+        Assert.Equal(2, s.Members.Count);
+        Assert.Equal(1200m, s.Members.Single(m => m.MemberId == _aliceMemberId).Balance);
     }
 
     [Fact]
@@ -224,11 +224,16 @@ public sealed class SettlementServiceTests
     }
 
     [Fact]
-    public async Task ManagerDashboard_IsForbiddenForMembers()
+    public async Task GeneralDashboard_IsVisibleToMembers_ButNotToOutsiders()
     {
         await SetUpAsync();
+        await PlayNovemberAsync();
 
-        await Assert.ThrowsAsync<ForbiddenAccessException>(() => NewDashboardService().GetAsync(_aliceId, _messId, 2026, 11));
+        var d = await NewDashboardService().GetAsync(_aliceId, _messId, 2026, 11);
+
+        Assert.Equal(2, d.Members.Count);
+        Assert.Equal(new ItemSpend("Rice", 4500m), Assert.Single(d.BazarByItem));
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => NewDashboardService().GetAsync(Guid.NewGuid(), _messId, 2026, 11));
     }
 
     [Fact]

@@ -26,9 +26,9 @@ public sealed class SettlementService(
     TimeProvider timeProvider)
 {
     /// <summary>
-    /// The settlement of a month. Any active member may view it, but only the Manager sees
-    /// every member's row; a normal member gets only their own row (the mess totals and meal
-    /// rate are the same for both).
+    /// The settlement (meal account) of a month: meal rate, totals and every member's meals,
+    /// meal cost, deposit and balance. Any active member may view it, because the meal account
+    /// is shared (FR-PRIV-04). It holds nothing private: no rent, bills or personal details.
     /// </summary>
     public async Task<SettlementResponse> GetAsync(
         Guid userId,
@@ -38,12 +38,9 @@ public sealed class SettlementService(
         CancellationToken cancellationToken = default)
     {
         var mess = await messRepository.GetRequiredAsync(messId, cancellationToken);
-        var me = MessAccess.RequireActiveMember(mess, userId);
+        MessAccess.RequireActiveMember(mess, userId);
 
-        var settlement = await BuildAsync(userId, messId, year, month, cancellationToken);
-        return me.Role == MemberRole.Manager
-            ? settlement
-            : settlement with { Members = settlement.Members.Where(m => m.MemberId == me.Id).ToList() };
+        return await BuildAsync(userId, messId, year, month, cancellationToken);
     }
 
     /// <summary>

@@ -10,9 +10,9 @@ using MessMate.Domain.Enums;
 namespace MessMate.Application.Features.Dashboard;
 
 /// <summary>
-/// Builds the two dashboards. The Manager's overview: the month's settlement for everyone,
-/// cash in hand, today's meal count and bazar spending by category and by day. Every
-/// member's own dashboard: only their personal meal account, other bills and net balance.
+/// Builds the two dashboards. The mess overview (for everyone): the month's meal account for
+/// every member, cash in hand, today's meal count and bazar spending by day, category and item.
+/// Each member's own dashboard: only their personal meal account, bills and net balance.
 /// Read-only.
 /// </summary>
 public sealed class DashboardService(
@@ -66,7 +66,11 @@ public sealed class DashboardService(
             await MealsTodayAsync(userId, messId, year, month, me.Id, cancellationToken));
     }
 
-    /// <summary>The Manager's full overview of one month (Manager only).</summary>
+    /// <summary>
+    /// The mess overview of one month (the "general dashboard"): meal rate, total meals, expense,
+    /// deposits, cash, spending charts and every member's meal account. Any active member may view
+    /// it; it contains only the shared meal account, never rent, bills or personal details.
+    /// </summary>
     public async Task<DashboardResponse> GetAsync(
         Guid userId,
         Guid messId,
@@ -75,7 +79,7 @@ public sealed class DashboardService(
         CancellationToken cancellationToken = default)
     {
         var mess = await messRepository.GetRequiredAsync(messId, cancellationToken);
-        MessAccess.RequireManager(mess, userId);
+        MessAccess.RequireActiveMember(mess, userId);
 
         var settlement = await settlementService.GetAsync(userId, messId, year, month, cancellationToken);
 

@@ -1,3 +1,4 @@
+using MessMate.Application.Features.Profiles;
 using MessMate.Application.Common;
 using MessMate.Application.Common.Exceptions;
 using MessMate.Application.Common.Interfaces;
@@ -271,6 +272,33 @@ public sealed class MessService(
                 m.RoomNumber,
                 m.JoinedAtUtc))
             .ToList();
+    }
+
+    /// <summary>
+    /// A member's full registration details (phone, address, guardian, emergency contact, ...)
+    /// and membership. Manager only: other members never see personal details (FR-PRIV-02).
+    /// </summary>
+    public async Task<MemberDetailsResponse> GetMemberDetailsAsync(
+        Guid userId,
+        Guid messId,
+        Guid memberId,
+        CancellationToken cancellationToken = default)
+    {
+        var mess = await messRepository.GetRequiredAsync(messId, cancellationToken);
+        MessAccess.RequireManager(mess, userId);
+
+        var member = mess.GetMember(memberId);
+        var profile = await profileRepository.FindByUserIdAsync(member.UserId, cancellationToken);
+
+        return new MemberDetailsResponse(
+            member.Id,
+            member.Role,
+            member.IsCoHost,
+            member.Status,
+            member.JoinedAtUtc,
+            member.LeftAtUtc,
+            member.RuleAcceptances.MaxBy(a => a.RulesVersion)?.RulesVersion,
+            profile is null ? null : ProfileResponse.From(profile));
     }
 
     // ---------------------------------------------------------------- Helpers

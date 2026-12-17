@@ -180,4 +180,17 @@ public sealed class MessServiceTests
         Assert.Null(details.JoinCode);
         Assert.Equal(MemberRole.Member, details.MyRole);
     }
+
+    [Fact]
+    public async Task MemberDetails_ShowTheRegistrationInfo_ToTheManagerOnly()
+    {
+        var (messId, joinCode) = await CreateMessWithRulesAsync();
+        var aliceMemberId = await JoinAsAliceAsync(joinCode);
+
+        var details = await _service.GetMemberDetailsAsync(_managerId, messId, aliceMemberId);
+
+        Assert.Equal(("Alice", "Dhaka", "Guardian"), (details.Profile?.FullName, details.Profile?.HomeAddress, details.Profile?.GuardianName));
+        Assert.Equal(1, details.AcceptedRulesVersion);
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => _service.GetMemberDetailsAsync(_applicantId, messId, aliceMemberId));
+    }
 }

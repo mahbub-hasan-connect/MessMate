@@ -21,7 +21,7 @@ public sealed class DashboardController(DashboardService dashboardService) : Con
         CancellationToken cancellationToken) =>
         Ok(await dashboardService.GetMineAsync(User.GetUserId(), messId, year, month, cancellationToken));
 
-    /// <summary>The Manager's mess overview for a month: meal rate, all balances, cash, bazar spending (Manager only).</summary>
+    /// <summary>The mess overview (general dashboard) for a month: meal rate, totals, charts and every member's meal account. No private data.</summary>
     [HttpGet]
     public async Task<ActionResult<DashboardResponse>> Get(
         Guid messId,

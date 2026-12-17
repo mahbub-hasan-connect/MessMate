@@ -63,7 +63,7 @@ public sealed record ItemSpend(string Name, decimal Amount);
 /// <param name="Amount">BDT spent.</param>
 public sealed record DailySpend(DateOnly Date, decimal Amount);
 
-/// <summary>The Manager's full mess overview for the month (Manager only).</summary>
+/// <summary>The mess overview for the month (general dashboard): shared meal account only, visible to every member.</summary>
 /// <param name="MessName">Mess name.</param>
 /// <param name="Year">Year.</param>
 /// <param name="Month">Month (1-12).</param>
