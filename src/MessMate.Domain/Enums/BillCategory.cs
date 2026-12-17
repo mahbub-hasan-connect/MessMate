@@ -1,6 +1,6 @@
 namespace MessMate.Domain.Enums;
 
-/// <summary>Kinds of shared bills, kept apart from the meal (bazar) account.</summary>
+/// <summary>Kinds of shared bills (flat rent included), kept apart from the meal (bazar) account.</summary>
 public enum BillCategory
 {
     /// <summary>Electricity bill.</summary>
@@ -22,5 +22,8 @@ public enum BillCategory
     EidBonus = 5,
 
     /// <summary>Anything else shared, e.g. cleaning supplies or repairs.</summary>
-    Miscellaneous = 6
+    Miscellaneous = 6,
+
+    /// <summary>The flat's (house) rent. Often split unequally: a master bed with an attached bath pays more.</summary>
+    Rent = 7
 }

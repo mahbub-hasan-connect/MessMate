@@ -8,14 +8,24 @@ namespace MessMate.Infrastructure.Persistence.Repositories;
 internal sealed class BillRepository(AppDbContext dbContext) : IBillRepository
 {
     public Task<Bill?> FindByIdAsync(Guid billId, CancellationToken cancellationToken = default) =>
-        dbContext.Bills.SingleOrDefaultAsync(b => b.Id == billId, cancellationToken);
+        dbContext.Bills.Include(b => b.FixedShares).SingleOrDefaultAsync(b => b.Id == billId, cancellationToken);
 
     public async Task<IReadOnlyList<Bill>> ListByMonthAsync(Guid monthPeriodId, CancellationToken cancellationToken = default) =>
-        await dbContext.Bills.Where(b => b.MonthPeriodId == monthPeriodId).ToListAsync(cancellationToken);
+        await dbContext.Bills.Include(b => b.FixedShares).Where(b => b.MonthPeriodId == monthPeriodId).ToListAsync(cancellationToken);
 
     public void Add(Bill bill) => dbContext.Bills.Add(bill);
 
     public void Remove(Bill bill) => dbContext.Bills.Remove(bill);
+
+    public Task<BillPayment?> FindPaymentByIdAsync(Guid paymentId, CancellationToken cancellationToken = default) =>
+        dbContext.BillPayments.SingleOrDefaultAsync(p => p.Id == paymentId, cancellationToken);
+
+    public async Task<IReadOnlyList<BillPayment>> ListPaymentsByMonthAsync(Guid monthPeriodId, CancellationToken cancellationToken = default) =>
+        await dbContext.BillPayments.Where(p => p.MonthPeriodId == monthPeriodId).ToListAsync(cancellationToken);
+
+    public void AddPayment(BillPayment payment) => dbContext.BillPayments.Add(payment);
+
+    public void RemovePayment(BillPayment payment) => dbContext.BillPayments.Remove(payment);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
         dbContext.SaveChangesAsync(cancellationToken);

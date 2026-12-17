@@ -61,6 +61,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     /// <summary>Shared bills (electricity, gas, cook, ...).</summary>
     public DbSet<Bill> Bills => Set<Bill>();
 
+    /// <summary>Custom (fixed) shares of bills.</summary>
+    public DbSet<BillShare> BillShares => Set<BillShare>();
+
+    /// <summary>Payments members made towards their rent and bills.</summary>
+    public DbSet<BillPayment> BillPayments => Set<BillPayment>();
+
     /// <summary>The append-only change history.</summary>
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 

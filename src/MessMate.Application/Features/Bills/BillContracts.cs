@@ -1,86 +1,140 @@
-using MessMate.Domain.Entities;
 using MessMate.Domain.Enums;
 
 namespace MessMate.Application.Features.Bills;
 
 // Request and response shapes for the bill endpoints.
 
+/// <summary>A custom amount for one member.</summary>
+/// <param name="MemberId">The member.</param>
+/// <param name="Amount">What they pay of this bill.</param>
+public sealed record BillShareRequest(Guid MemberId, decimal Amount);
+
 /// <summary>Body of "record a shared bill".</summary>
-/// <param name="Category">What kind of bill it is.</param>
+/// <param name="Category">What kind of bill it is (Rent for the flat rent).</param>
 /// <param name="Amount">Total amount in BDT, for the whole mess.</param>
 /// <param name="Date">A day inside the month the bill counts for.</param>
 /// <param name="Note">Optional note.</param>
+/// <param name="FixedShares">
+/// Optional custom amounts for some members (e.g. more rent for the master bedroom). Everyone
+/// else shares the rest equally. Leave empty to split the whole bill equally.
+/// </param>
 public sealed record RecordBillRequest(
     BillCategory Category,
     decimal Amount,
     DateOnly Date,
-    string? Note);
+    string? Note,
+    IReadOnlyList<BillShareRequest>? FixedShares = null);
 
-/// <summary>One shared bill.</summary>
+/// <summary>A member's custom amount, with their name.</summary>
+public sealed record BillShareResponse(Guid MemberId, string FullName, decimal Amount);
+
+/// <summary>One shared bill (Manager view).</summary>
 /// <param name="BillId">Bill id.</param>
 /// <param name="Category">What kind of bill it is.</param>
 /// <param name="Amount">Total amount in BDT.</param>
 /// <param name="Date">The day it was recorded for.</param>
 /// <param name="Note">Optional note.</param>
+/// <param name="IsCustomSplit">True when some members have a custom amount.</param>
+/// <param name="FixedShares">The custom amounts (empty: split equally).</param>
 public sealed record BillResponse(
     Guid BillId,
     BillCategory Category,
     decimal Amount,
     DateOnly Date,
-    string? Note)
-{
-    internal static BillResponse From(Bill bill) => new(bill.Id, bill.Category, bill.Amount, bill.Date, bill.Note);
-}
+    string? Note,
+    bool IsCustomSplit,
+    IReadOnlyList<BillShareResponse> FixedShares);
 
-/// <summary>All shared bills of a month and their total.</summary>
+/// <summary>The whole mess's total of one kind of bill.</summary>
+public sealed record CategoryTotal(BillCategory Category, decimal Total);
+
+/// <summary>A month's bills (Manager only): the totals board and every bill.</summary>
 /// <param name="Year">Year.</param>
 /// <param name="Month">Month (1-12).</param>
 /// <param name="Total">Sum of all bills.</param>
+/// <param name="Categories">Total per kind of bill (flat rent first).</param>
 /// <param name="Bills">The bills, newest first.</param>
 public sealed record BillMonthResponse(
     int Year,
     int Month,
     decimal Total,
+    IReadOnlyList<CategoryTotal> Categories,
     IReadOnlyList<BillResponse> Bills);
 
-/// <summary>One bill category on "my bills".</summary>
-/// <param name="Category">The category.</param>
-/// <param name="Total">The whole mess's total for this category in the month.</param>
-/// <param name="MyShare">My equal share of it.</param>
-public sealed record MyBillLine(BillCategory Category, decimal Total, decimal MyShare);
+/// <summary>Whether a member has paid their rent and bills for a month.</summary>
+public enum BillPaymentStatus
+{
+    /// <summary>No bills this month.</summary>
+    NoBills = 0,
 
-/// <summary>One member's share of one bill category.</summary>
+    /// <summary>Nothing paid yet.</summary>
+    Due = 1,
+
+    /// <summary>Part of it paid.</summary>
+    PartlyPaid = 2,
+
+    /// <summary>Everything paid.</summary>
+    Paid = 3
+}
+
+/// <summary>One member's share of one kind of bill.</summary>
 /// <param name="Category">The category.</param>
 /// <param name="Share">The member's share.</param>
-public sealed record MemberBillShare(BillCategory Category, decimal Share);
+/// <param name="IsCustom">True when the Manager set a custom amount for this member.</param>
+public sealed record MemberBillShare(BillCategory Category, decimal Share, bool IsCustom);
 
-/// <summary>One resident's non-meal costs for a month, as the Manager sees them.</summary>
+/// <summary>One payment towards a month's bills.</summary>
+public sealed record BillPaymentResponse(Guid PaymentId, Guid MemberId, string FullName, decimal Amount, DateOnly Date, string? Note);
+
+/// <summary>One resident's rent and bills for a month, as the Manager sees them.</summary>
 /// <param name="MemberId">The member.</param>
 /// <param name="FullName">Their name.</param>
-/// <param name="Rent">Their room rent.</param>
-/// <param name="Shares">Their share of each bill category that has bills this month.</param>
-/// <param name="Total">Rent plus all shares.</param>
+/// <param name="Shares">Their share of each kind of bill this month.</param>
+/// <param name="Total">All shares together.</param>
+/// <param name="Paid">What they paid towards this month's bills.</param>
+/// <param name="Due">Total − paid (0 when fully paid).</param>
+/// <param name="Status">Paid, partly paid or due.</param>
 public sealed record MemberBillsRow(
     Guid MemberId,
     string FullName,
-    decimal Rent,
     IReadOnlyList<MemberBillShare> Shares,
-    decimal Total);
+    decimal Total,
+    decimal Paid,
+    decimal Due,
+    BillPaymentStatus Status);
 
 /// <summary>
-/// The signed-in member's non-meal costs for a month: room rent plus an equal share of
-/// every shared bill. The meal account (meal cost, deposit, balance) is on the dashboard.
+/// The signed-in member's own rent and bills for a month. It shows only their own shares,
+/// never other members' amounts. The meal account (meal cost, deposit) is on the dashboard.
 /// </summary>
 /// <param name="Year">Year.</param>
 /// <param name="Month">Month (1-12).</param>
-/// <param name="ResidentCount">How many members lived in the mess that month (bills are split among them).</param>
-/// <param name="Rent">My room rent for the month (0 if I did not live here that month).</param>
-/// <param name="Lines">Each bill category's total and my share.</param>
-/// <param name="OtherBillsTotal">Rent plus all my shares.</param>
+/// <param name="Lines">My share of each kind of bill.</param>
+/// <param name="Total">All my shares.</param>
+/// <param name="Paid">What I paid.</param>
+/// <param name="Due">What I still owe.</param>
+/// <param name="Status">Paid, partly paid or due.</param>
+/// <param name="Payments">My payments for this month.</param>
 public sealed record MyBillsResponse(
     int Year,
     int Month,
-    int ResidentCount,
-    decimal Rent,
-    IReadOnlyList<MyBillLine> Lines,
-    decimal OtherBillsTotal);
+    IReadOnlyList<MemberBillShare> Lines,
+    decimal Total,
+    decimal Paid,
+    decimal Due,
+    BillPaymentStatus Status,
+    IReadOnlyList<BillPaymentResponse> Payments);
+
+/// <summary>Body of "record a bill payment".</summary>
+/// <param name="MemberId">Who paid.</param>
+/// <param name="Year">Year of the bills being paid.</param>
+/// <param name="Month">Month of the bills being paid.</param>
+/// <param name="Amount">Amount paid; leave empty to record everything they still owe for that month.</param>
+/// <param name="Date">The day the money was received.</param>
+/// <param name="Note">Optional note, e.g. "bKash".</param>
+public sealed record RecordBillPaymentRequest(Guid MemberId, int Year, int Month, decimal? Amount, DateOnly Date, string? Note);
+
+/// <summary>Body of "copy last month's bills into this month".</summary>
+/// <param name="Year">The month to fill (year).</param>
+/// <param name="Month">The month to fill (1-12).</param>
+public sealed record CopyBillsRequest(int Year, int Month);

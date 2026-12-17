@@ -10,8 +10,8 @@ using MessMate.Tests.Application.Fakes;
 namespace MessMate.Tests.Application;
 
 /// <summary>
-/// Shared bills and "my bills". The clock is 23 Nov 2026, 15:00 Bangladesh time;
-/// the Manager and Alice moved in that day, so both lived in the mess in November.
+/// Shared bills: totals, equal and custom splits, payments and privacy. The clock is
+/// 23 Nov 2026, 15:00 Bangladesh time; the Manager and Alice moved in that day.
 /// </summary>
 public sealed class BillServiceTests
 {
@@ -32,13 +32,14 @@ public sealed class BillServiceTests
     private readonly Guid _managerId = Guid.NewGuid();
     private readonly Guid _aliceId = Guid.NewGuid();
     private Guid _messId;
+    private Guid _managerMemberId;
     private Guid _aliceMemberId;
 
     public BillServiceTests()
     {
         _messService = new MessService(_messes, _profiles, _clock);
         var mealService = new MealService(_messes, _months, _meals, _permissions, _audit, _profiles, _clock);
-        _billService = new BillService(_messes, _months, _bills, mealService, _audit, _clock);
+        _billService = new BillService(_messes, _months, _bills, mealService, _audit, _profiles, _clock);
     }
 
     private async Task SetUpAsync()
@@ -51,36 +52,164 @@ public sealed class BillServiceTests
 
         var mess = await _messService.CreateAsync(_managerId, new CreateMessRequest("Green View Mess"));
         _messId = mess.MessId;
-
-        var application = await _messService.JoinAsync(_aliceId, new JoinMessRequest(mess.JoinCode!, 1));
-        _aliceMemberId = application.MemberId;
+        _managerMemberId = mess.MyMemberId;
+        _aliceMemberId = (await _messService.JoinAsync(_aliceId, new JoinMessRequest(mess.JoinCode!, 1))).MemberId;
     }
 
-    private Task<BillResponse> RecordAsync(BillCategory category, decimal amount, Guid? userId = null) =>
-        _billService.RecordAsync(userId ?? _managerId, _messId, new RecordBillRequest(category, amount, Today, null));
+    private async Task<(Guid UserId, Guid MemberId)> AddBobAsync()
+    {
+        var bobId = Guid.NewGuid();
+        await new ProfileService(_profiles).SubmitAsync(bobId, new SubmitProfileRequest(
+            "Bob", "+8801711111111", "Dhaka", "Guardian", "+8801722222222", "Emergency", "+8801733333333", null));
+        var mess = await _messService.GetDetailsAsync(_managerId, _messId);
+        return (bobId, (await _messService.JoinAsync(bobId, new JoinMessRequest(mess.JoinCode!, 1))).MemberId);
+    }
+
+    private Task<BillResponse> RecordAsync(
+        BillCategory category,
+        decimal amount,
+        Guid? userId = null,
+        params (Guid MemberId, decimal Amount)[] fixedShares) =>
+        _billService.RecordAsync(userId ?? _managerId, _messId, new RecordBillRequest(
+            category, amount, Today, null, fixedShares.Select(s => new BillShareRequest(s.MemberId, s.Amount)).ToList()));
+
+    private static decimal ShareOf(MyBillsResponse mine, BillCategory category) => mine.Lines.Single(l => l.Category == category).Share;
 
     [Fact]
-    public async Task Manager_RecordsBills_AndEveryMemberSeesTheMonthWithTotal()
+    public async Task TotalsBoard_ShowsEachKindOfBill_FlatRentFirst()
     {
         await SetUpAsync();
 
-        await RecordAsync(BillCategory.Electricity, 1200);
-        await RecordAsync(BillCategory.Cook, 3000);
-        var month = await _billService.ListMonthAsync(_aliceId, _messId, 2026, 11);
+        await RecordAsync(BillCategory.Electricity, 1000);
+        await RecordAsync(BillCategory.Electricity, 500);
+        await RecordAsync(BillCategory.Rent, 20000);
+        await RecordAsync(BillCategory.Gas, 2000);
+        var month = await _billService.ListMonthAsync(_managerId, _messId, 2026, 11);
 
-        Assert.Equal(4200m, month.Total);
-        Assert.Equal(2, month.Bills.Count);
+        Assert.Equal(23500m, month.Total);
+        Assert.Equal(
+            [new CategoryTotal(BillCategory.Rent, 20000m), new CategoryTotal(BillCategory.Electricity, 1500m), new CategoryTotal(BillCategory.Gas, 2000m)],
+            month.Categories);
+        Assert.Equal(4, month.Bills.Count);
         Assert.Contains(_audit.Entries, e => e.Action == "BillRecorded");
     }
 
     [Fact]
-    public async Task Member_CannotRecordOrDeleteBills()
+    public async Task EqualSplit_SharesAlwaysAddUpToTheBill()
     {
         await SetUpAsync();
-        var bill = await RecordAsync(BillCategory.Gas, 1080);
+        var (bobId, _) = await AddBobAsync();
+        await RecordAsync(BillCategory.Gas, 1000);
 
+        var manager = await _billService.GetMineAsync(_managerId, _messId, 2026, 11);
+        var alice = await _billService.GetMineAsync(_aliceId, _messId, 2026, 11);
+        var bob = await _billService.GetMineAsync(bobId, _messId, 2026, 11);
+
+        // 1000 ÷ 3: the leftover paisa goes to the first resident (the Manager).
+        Assert.Equal((333.34m, 333.33m, 333.33m), (ShareOf(manager, BillCategory.Gas), ShareOf(alice, BillCategory.Gas), ShareOf(bob, BillCategory.Gas)));
+        Assert.Equal(1000m, manager.Total + alice.Total + bob.Total);
+    }
+
+    [Fact]
+    public async Task CustomShare_MasterBedPaysMore_TheOthersSplitTheRestEqually()
+    {
+        await SetUpAsync();
+        var (bobId, _) = await AddBobAsync();
+
+        var bill = await RecordAsync(BillCategory.Rent, 20000, null, (_aliceMemberId, 8000));
+
+        Assert.True(bill.IsCustomSplit);
+        Assert.Equal(new BillShareResponse(_aliceMemberId, "Alice", 8000m), Assert.Single(bill.FixedShares));
+
+        var alice = await _billService.GetMineAsync(_aliceId, _messId, 2026, 11);
+        var bob = await _billService.GetMineAsync(bobId, _messId, 2026, 11);
+        Assert.Equal(new MemberBillShare(BillCategory.Rent, 8000m, IsCustom: true), Assert.Single(alice.Lines));
+        Assert.Equal(new MemberBillShare(BillCategory.Rent, 6000m, IsCustom: false), Assert.Single(bob.Lines));
+    }
+
+    [Fact]
+    public async Task CustomShares_ForEveryone_MustAddUpToTheBill()
+    {
+        await SetUpAsync();
+
+        await Assert.ThrowsAsync<DomainException>(() =>
+            RecordAsync(BillCategory.Rent, 20000, null, (_managerMemberId, 9000), (_aliceMemberId, 9000)));
+
+        await RecordAsync(BillCategory.Rent, 20000, null, (_managerMemberId, 11000), (_aliceMemberId, 9000));
+        Assert.Equal(1, _bills.Count);
+    }
+
+    [Fact]
+    public async Task CustomShares_MoreThanTheBill_AreRejected()
+    {
+        await SetUpAsync();
+
+        await Assert.ThrowsAsync<DomainException>(() => RecordAsync(BillCategory.Gas, 1000, null, (_aliceMemberId, 1500)));
+        Assert.Equal(0, _bills.Count);
+    }
+
+    [Fact]
+    public async Task CustomShare_ForSomeoneNotLivingHereThatMonth_IsRejected()
+    {
+        await SetUpAsync();
+
+        await Assert.ThrowsAsync<DomainException>(() => RecordAsync(BillCategory.Gas, 1000, null, (Guid.NewGuid(), 100)));
+    }
+
+    [Fact]
+    public async Task Payments_TurnDueIntoPartlyPaid_ThenPaid()
+    {
+        await SetUpAsync();
+        await RecordAsync(BillCategory.Rent, 10000);
+
+        var before = await _billService.GetMineAsync(_aliceId, _messId, 2026, 11);
+        Assert.Equal((5000m, 0m, 5000m, BillPaymentStatus.Due), (before.Total, before.Paid, before.Due, before.Status));
+
+        await _billService.RecordPaymentAsync(_managerId, _messId, new RecordBillPaymentRequest(_aliceMemberId, 2026, 11, 2000, Today, "bKash"));
+        var partly = await _billService.GetMineAsync(_aliceId, _messId, 2026, 11);
+        Assert.Equal((2000m, 3000m, BillPaymentStatus.PartlyPaid), (partly.Paid, partly.Due, partly.Status));
+
+        // No amount = "mark as paid": records what is still due.
+        var rest = await _billService.RecordPaymentAsync(_managerId, _messId, new RecordBillPaymentRequest(_aliceMemberId, 2026, 11, null, Today, null));
+        Assert.Equal(3000m, rest.Amount);
+
+        var paid = await _billService.GetMineAsync(_aliceId, _messId, 2026, 11);
+        Assert.Equal((0m, BillPaymentStatus.Paid, 2), (paid.Due, paid.Status, paid.Payments.Count));
+        Assert.Contains(_audit.Entries, e => e.Action == "BillPaymentRecorded");
+    }
+
+    [Fact]
+    public async Task ManagerView_ShowsEveryMembersSharesPaidAndDue()
+    {
+        await SetUpAsync();
+        await RecordAsync(BillCategory.Rent, 10000, null, (_aliceMemberId, 6000));
+        await RecordAsync(BillCategory.Electricity, 1000);
+        await _billService.RecordPaymentAsync(_managerId, _messId, new RecordBillPaymentRequest(_aliceMemberId, 2026, 11, null, Today, null));
+
+        var rows = await _billService.GetMembersAsync(_managerId, _messId, 2026, 11);
+
+        var alice = rows.Single(r => r.MemberId == _aliceMemberId);
+        var manager = rows.Single(r => r.MemberId == _managerMemberId);
+        Assert.Equal((6500m, 6500m, 0m, BillPaymentStatus.Paid), (alice.Total, alice.Paid, alice.Due, alice.Status));
+        Assert.Equal((4500m, BillPaymentStatus.Due), (manager.Due, manager.Status));
+    }
+
+    [Fact]
+    public async Task Members_SeeOnlyTheirOwnBills_EverythingElseIsForbidden()
+    {
+        await SetUpAsync();
+        var bill = await RecordAsync(BillCategory.Rent, 10000);
+
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => _billService.ListMonthAsync(_aliceId, _messId, 2026, 11));
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => _billService.GetMembersAsync(_aliceId, _messId, 2026, 11));
         await Assert.ThrowsAsync<ForbiddenAccessException>(() => RecordAsync(BillCategory.Gas, 500, _aliceId));
         await Assert.ThrowsAsync<ForbiddenAccessException>(() => _billService.DeleteAsync(_aliceId, _messId, bill.BillId));
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => _billService.RecordPaymentAsync(
+            _aliceId, _messId, new RecordBillPaymentRequest(_aliceMemberId, 2026, 11, 100, Today, null)));
+
+        var mine = await _billService.GetMineAsync(_aliceId, _messId, 2026, 11);
+        Assert.Equal(5000m, mine.Total);
+        Assert.All(mine.Payments, p => Assert.Equal(_aliceMemberId, p.MemberId));
     }
 
     [Fact]
@@ -107,95 +236,30 @@ public sealed class BillServiceTests
     }
 
     [Fact]
-    public async Task MyBills_ShowRent_AndAnEqualShareOfEachCategory()
+    public async Task CopyPreviousMonth_RepeatsAmountsAndCustomShares_IntoAnEmptyMonth()
     {
         await SetUpAsync();
-        await _messService.SetRentAsync(_managerId, _messId, _aliceMemberId, new SetRentRequest(3500));
-        await RecordAsync(BillCategory.Electricity, 1000);
-        await RecordAsync(BillCategory.Electricity, 500);
+        await RecordAsync(BillCategory.Rent, 20000, null, (_aliceMemberId, 12000));
         await RecordAsync(BillCategory.Cook, 3000);
-        await RecordAsync(BillCategory.EidBonus, 1001);
+        _clock.SetLocal(new DateTime(2026, 12, 2, 10, 0, 0));
 
-        var mine = await _billService.GetMineAsync(_aliceId, _messId, 2026, 11);
+        var copies = await _billService.CopyPreviousMonthAsync(_managerId, _messId, new CopyBillsRequest(2026, 12));
 
-        Assert.Equal(2, mine.ResidentCount);
-        Assert.Equal(3500m, mine.Rent);
-        Assert.Equal(
-            [
-                new MyBillLine(BillCategory.Electricity, 1500m, 750m),
-                new MyBillLine(BillCategory.Cook, 3000m, 1500m),
-                new MyBillLine(BillCategory.EidBonus, 1001m, 500.50m),
-            ],
-            mine.Lines);
-        Assert.Equal(3500m + 750m + 1500m + 500.50m, mine.OtherBillsTotal);
-    }
-
-    private async Task<(Guid UserId, Guid MemberId)> AddBobAsync()
-    {
-        var bobId = Guid.NewGuid();
-        await new ProfileService(_profiles).SubmitAsync(bobId, new SubmitProfileRequest(
-            "Bob", "+8801711111111", "Dhaka", "Guardian", "+8801722222222", "Emergency", "+8801733333333", null));
-        var mess = await _messService.GetDetailsAsync(_managerId, _messId);
-        var application = await _messService.JoinAsync(bobId, new JoinMessRequest(mess.JoinCode!, 1));
-        return (bobId, application.MemberId);
+        Assert.Equal(2, copies.Count);
+        Assert.All(copies, c => Assert.Equal(new DateOnly(2026, 12, 1), c.Date));
+        var alice = await _billService.GetMineAsync(_aliceId, _messId, 2026, 12);
+        Assert.Equal(12000m, ShareOf(alice, BillCategory.Rent));
+        await Assert.ThrowsAsync<DomainException>(() => _billService.CopyPreviousMonthAsync(_managerId, _messId, new CopyBillsRequest(2026, 12)));
     }
 
     [Fact]
-    public async Task ThreeMembers_EachSeesAThirdOfEveryBill_AndSharesAddUpToTheBill()
+    public async Task MyBills_ForAMonthBeforeMovingIn_AreEmpty()
     {
         await SetUpAsync();
-        var (bobId, _) = await AddBobAsync();
-        await RecordAsync(BillCategory.Electricity, 1500);
-        await RecordAsync(BillCategory.Gas, 1000);
-
-        var manager = await _billService.GetMineAsync(_managerId, _messId, 2026, 11);
-        var alice = await _billService.GetMineAsync(_aliceId, _messId, 2026, 11);
-        var bob = await _billService.GetMineAsync(bobId, _messId, 2026, 11);
-
-        Assert.All([manager, alice, bob], m => Assert.Equal(3, m.ResidentCount));
-        Assert.All([manager, alice, bob], m => Assert.Equal(500m, m.Lines.Single(l => l.Category == BillCategory.Electricity).MyShare));
-
-        // 1000 ÷ 3: the leftover paisa goes to the first resident (the Manager).
-        Assert.Equal(333.34m, manager.Lines.Single(l => l.Category == BillCategory.Gas).MyShare);
-        Assert.Equal(333.33m, alice.Lines.Single(l => l.Category == BillCategory.Gas).MyShare);
-        Assert.Equal(333.33m, bob.Lines.Single(l => l.Category == BillCategory.Gas).MyShare);
-        Assert.Equal(2500m, manager.OtherBillsTotal + alice.OtherBillsTotal + bob.OtherBillsTotal);
-    }
-
-    [Fact]
-    public async Task Manager_SeesEveryMembersRentAndShares()
-    {
-        await SetUpAsync();
-        var (_, bobMemberId) = await AddBobAsync();
-        await _messService.SetRentAsync(_managerId, _messId, _aliceMemberId, new SetRentRequest(3500));
-        await RecordAsync(BillCategory.Electricity, 1500);
-
-        var rows = await _billService.GetMembersAsync(_managerId, _messId, 2026, 11);
-
-        Assert.Equal(3, rows.Count);
-        var aliceRow = rows.Single(r => r.MemberId == _aliceMemberId);
-        Assert.Equal((3500m, 4000m), (aliceRow.Rent, aliceRow.Total));
-        Assert.Equal(new MemberBillShare(BillCategory.Electricity, 500m), Assert.Single(aliceRow.Shares));
-        Assert.Equal(500m, rows.Single(r => r.MemberId == bobMemberId).Total);
-    }
-
-    [Fact]
-    public async Task Member_CannotSeeEveryMembersBills()
-    {
-        await SetUpAsync();
-
-        await Assert.ThrowsAsync<ForbiddenAccessException>(() => _billService.GetMembersAsync(_aliceId, _messId, 2026, 11));
-    }
-
-    [Fact]
-    public async Task MyBills_ForAMonthBeforeMovingIn_HaveNoRentOrShare()
-    {
-        await SetUpAsync();
-        await _messService.SetRentAsync(_managerId, _messId, _aliceMemberId, new SetRentRequest(3500));
 
         var mine = await _billService.GetMineAsync(_aliceId, _messId, 2026, 10);
 
-        Assert.Equal((0, 0m, 0m), (mine.ResidentCount, mine.Rent, mine.OtherBillsTotal));
+        Assert.Equal((0m, BillPaymentStatus.NoBills), (mine.Total, mine.Status));
         Assert.Empty(mine.Lines);
     }
 }

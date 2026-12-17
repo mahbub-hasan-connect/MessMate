@@ -1,26 +1,10 @@
+using MessMate.Application.Features.Bills;
 using MessMate.Application.Features.Settlement;
 using MessMate.Domain.Enums;
 
 namespace MessMate.Application.Features.Dashboard;
 
 // Response shapes for the dashboard endpoint.
-
-/// <summary>The signed-in member's own numbers for the month.</summary>
-/// <param name="MemberId">The member.</param>
-/// <param name="Role">Manager or Member.</param>
-/// <param name="Meals">Meals eaten so far.</param>
-/// <param name="MealCost">Meals × meal rate.</param>
-/// <param name="Deposit">Money given to the meal fund.</param>
-/// <param name="Balance">Deposit − meal cost (negative: must pay).</param>
-/// <param name="MonthlyRent">Room rent, kept separate from meal cost.</param>
-public sealed record MyMonthSummary(
-    Guid MemberId,
-    MemberRole Role,
-    int Meals,
-    decimal MealCost,
-    decimal Deposit,
-    decimal Balance,
-    decimal MonthlyRent);
 
 /// <summary>
 /// A member's own dashboard: only their personal numbers, nothing about other members
@@ -36,10 +20,13 @@ public sealed record MyMonthSummary(
 /// <param name="MealCost">My meals × meal rate.</param>
 /// <param name="Deposit">Money I gave to the meal fund.</param>
 /// <param name="MealBalance">Deposit − meal cost (negative: I owe the meal fund).</param>
-/// <param name="Rent">My room rent for the month.</param>
-/// <param name="BillShares">My share of the shared bills (electricity, gas, cook, ...).</param>
+/// <param name="Rent">My share of the flat rent for the month.</param>
+/// <param name="BillShares">My share of the other bills (electricity, gas, cook, ...).</param>
 /// <param name="OtherBills">Rent + bill shares.</param>
-/// <param name="NetBalance">Meal balance − other bills. Negative: I must pay this much; positive: I get it back.</param>
+/// <param name="BillsPaid">What I already paid towards this month's rent and bills.</param>
+/// <param name="BillsDue">What I still owe for rent and bills.</param>
+/// <param name="BillsStatus">Paid, partly paid or due.</param>
+/// <param name="NetBalance">Meal balance − bills still due. Negative: I must pay this much; positive: I get it back.</param>
 /// <param name="MyMealsToday">My meals today (null when viewing another month or I did not live here today).</param>
 public sealed record MyDashboardResponse(
     string MessName,
@@ -55,6 +42,9 @@ public sealed record MyDashboardResponse(
     decimal Rent,
     decimal BillShares,
     decimal OtherBills,
+    decimal BillsPaid,
+    decimal BillsDue,
+    BillPaymentStatus BillsStatus,
     decimal NetBalance,
     int? MyMealsToday);
 
@@ -85,7 +75,6 @@ public sealed record DailySpend(DateOnly Date, decimal Amount);
 /// <param name="TotalDeposits">All deposits.</param>
 /// <param name="CashInHand">Deposits − bazar.</param>
 /// <param name="MealsToday">Meals the cook must prepare today (null when viewing another month).</param>
-/// <param name="Me">The signed-in member's numbers.</param>
 /// <param name="BazarByCategory">Spending per category, largest first.</param>
 /// <param name="BazarByItem">Spending per food item, largest first (the smallest grouped as "Others").</param>
 /// <param name="DailyBazar">Spending per day, in date order.</param>
@@ -102,7 +91,6 @@ public sealed record DashboardResponse(
     decimal TotalDeposits,
     decimal CashInHand,
     int? MealsToday,
-    MyMonthSummary Me,
     IReadOnlyList<CategorySpend> BazarByCategory,
     IReadOnlyList<ItemSpend> BazarByItem,
     IReadOnlyList<DailySpend> DailyBazar,

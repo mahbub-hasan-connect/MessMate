@@ -144,7 +144,7 @@ public sealed class CoHostTests
     {
         await SetUpAsync();
         var deposits = new DepositService(_messes, _months, _deposits, _audit, _profiles, _clock);
-        var bills = new BillService(_messes, _months, _bills, _mealService, _audit, _clock);
+        var bills = new BillService(_messes, _months, _bills, _mealService, _audit, _profiles, _clock);
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(() => deposits.RecordAsync(
             _aliceId, _messId, new RecordDepositRequest(_bobMemberId, 500, Today, null)));

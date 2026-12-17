@@ -43,7 +43,7 @@ public sealed class DashboardService(
         var bills = await billService.GetMineAsync(userId, messId, year, month, cancellationToken);
 
         var mealBalance = myRow?.Balance ?? 0;
-        var billShares = bills.OtherBillsTotal - bills.Rent;
+        var rent = bills.Lines.Where(l => l.Category == BillCategory.Rent).Sum(l => l.Share);
 
         return new MyDashboardResponse(
             mess.Name,
@@ -56,10 +56,13 @@ public sealed class DashboardService(
             myRow?.MealCost ?? 0,
             myRow?.Deposit ?? 0,
             mealBalance,
-            bills.Rent,
-            billShares,
-            bills.OtherBillsTotal,
-            mealBalance - bills.OtherBillsTotal,
+            rent,
+            bills.Total - rent,
+            bills.Total,
+            bills.Paid,
+            bills.Due,
+            bills.Status,
+            mealBalance - bills.Due,
             await MealsTodayAsync(userId, messId, year, month, me.Id, cancellationToken));
     }
 
@@ -72,10 +75,9 @@ public sealed class DashboardService(
         CancellationToken cancellationToken = default)
     {
         var mess = await messRepository.GetRequiredAsync(messId, cancellationToken);
-        var me = MessAccess.RequireManager(mess, userId);
+        MessAccess.RequireManager(mess, userId);
 
         var settlement = await settlementService.GetAsync(userId, messId, year, month, cancellationToken);
-        var myRow = settlement.Members.SingleOrDefault(m => m.MemberId == me.Id);
 
         var period = await monthRepository.FindAsync(messId, year, month, cancellationToken);
         var approved = period is null
@@ -96,14 +98,6 @@ public sealed class DashboardService(
             settlement.TotalDeposits,
             settlement.CashInHand,
             await MealsTodayAsync(userId, messId, year, month, onlyMemberId: null, cancellationToken),
-            new MyMonthSummary(
-                me.Id,
-                me.Role,
-                myRow?.Meals ?? 0,
-                myRow?.MealCost ?? 0,
-                myRow?.Deposit ?? 0,
-                myRow?.Balance ?? 0,
-                me.MonthlyRent),
             ByCategory(approved),
             ByItem(approved),
             approved

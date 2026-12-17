@@ -231,6 +231,80 @@ namespace MessMate.Infrastructure.Persistence.Migrations
                     b.ToTable("Bills", (string)null);
                 });
 
+            modelBuilder.Entity("MessMate.Domain.Entities.BillPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("MessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("MessMemberId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("MonthPeriodId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("RecordedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MessMemberId");
+
+                    b.HasIndex("MonthPeriodId");
+
+                    b.ToTable("BillPayments", (string)null);
+                });
+
+            modelBuilder.Entity("MessMate.Domain.Entities.BillShare", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("BillId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("MessMemberId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MessMemberId");
+
+                    b.HasIndex("BillId", "MessMemberId")
+                        .IsUnique();
+
+                    b.ToTable("BillShares", (string)null);
+                });
+
             modelBuilder.Entity("MessMate.Domain.Entities.CatalogItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -551,10 +625,6 @@ namespace MessMate.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("MessId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<decimal>("MonthlyRent")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<Guid?>("ReviewedByUserId")
                         .HasColumnType("uniqueidentifier");
 
@@ -872,6 +942,36 @@ namespace MessMate.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("MessMate.Domain.Entities.BillPayment", b =>
+                {
+                    b.HasOne("MessMate.Domain.Entities.MessMember", null)
+                        .WithMany()
+                        .HasForeignKey("MessMemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MessMate.Domain.Entities.MonthPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("MonthPeriodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MessMate.Domain.Entities.BillShare", b =>
+                {
+                    b.HasOne("MessMate.Domain.Entities.Bill", null)
+                        .WithMany("FixedShares")
+                        .HasForeignKey("BillId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MessMate.Domain.Entities.MessMember", null)
+                        .WithMany()
+                        .HasForeignKey("MessMemberId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MessMate.Domain.Entities.CatalogItem", b =>
                 {
                     b.HasOne("MessMate.Domain.Entities.Mess", null)
@@ -992,6 +1092,11 @@ namespace MessMate.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("MessMate.Domain.Entities.BazarEntry", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("MessMate.Domain.Entities.Bill", b =>
+                {
+                    b.Navigation("FixedShares");
                 });
 
             modelBuilder.Entity("MessMate.Domain.Entities.Mess", b =>

@@ -37,10 +37,6 @@ public sealed record UpdateMessSettingsRequest(
     decimal LowBalanceThreshold,
     [Range(0, 10)] int AutoMealsPerDay);
 
-/// <summary>Body of "set a member's monthly rent".</summary>
-/// <param name="MonthlyRent">Room rent per month in BDT (0 or more).</param>
-public sealed record SetRentRequest(decimal MonthlyRent);
-
 /// <summary>Body of "make a member a co-host (or not)".</summary>
 /// <param name="IsCoHost">True: may enter bazar and meals for everyone. False: a plain member again.</param>
 public sealed record SetCoHostRequest(bool IsCoHost);

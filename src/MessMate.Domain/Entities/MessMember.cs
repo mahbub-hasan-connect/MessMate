@@ -4,7 +4,7 @@ using MessMate.Domain.Enums;
 namespace MessMate.Domain.Entities;
 
 /// <summary>
-/// A person's membership in one mess: their role, status, rent and room.
+/// A person's membership in one mess: their role, status and room.
 /// Links a login account (<see cref="UserId"/>) to a <see cref="Mess"/>.
 /// </summary>
 /// <remarks>
@@ -38,12 +38,6 @@ public sealed class MessMember : BaseEntity
 
     /// <summary>Where the person is in the membership lifecycle.</summary>
     public MembershipStatus Status { get; private set; }
-
-    /// <summary>
-    /// Monthly rent for this member. Rent can differ per room or seat (FR-FIN-05)
-    /// and is private to the member and the Manager (FR-PRIV-01).
-    /// </summary>
-    public decimal MonthlyRent { get; private set; }
 
     /// <summary>
     /// A co-host helps the Manager with the daily work: they may enter bazar and change every
@@ -202,12 +196,6 @@ public sealed class MessMember : BaseEntity
         Status = MembershipStatus.Left;
         LeftAtUtc = nowUtc;
         IsCoHost = false;
-    }
-
-    /// <summary>Sets this member's monthly rent (FR-FIN-05).</summary>
-    public void SetMonthlyRent(decimal amount)
-    {
-        MonthlyRent = Guard.NotNegative(amount, "Monthly rent");
     }
 
     /// <summary>Assigns a room or seat; pass <c>null</c> to clear it.</summary>

@@ -203,7 +203,7 @@ public sealed class SettlementServiceTests
         _bazar,
         _settlementService,
         _mealService,
-        new BillService(_messes, _months, _bills, _mealService, _audit, _clock),
+        new BillService(_messes, _months, _bills, _mealService, _audit, _profiles, _clock),
         _clock);
 
     [Fact]
@@ -232,14 +232,16 @@ public sealed class SettlementServiceTests
     }
 
     [Fact]
-    public async Task MyDashboard_ShowsOnlyMyNumbers_AndNetBalanceAfterOtherBills()
+    public async Task MyDashboard_ShowsOnlyMyNumbers_AndNetBalanceAfterBillsStillDue()
     {
         await SetUpAsync();
-        await _messService.SetRentAsync(_managerId, _messId, _aliceMemberId, new SetRentRequest(3500));
         await PlayNovemberAsync();
         _clock.SetLocal(new DateTime(2026, 11, 30, 10, 0, 0)); // bills can only be added to an open month
-        await new BillService(_messes, _months, _bills, _mealService, _audit, _clock).RecordAsync(
-            _managerId, _messId, new RecordBillRequest(BillCategory.Electricity, 1000, new DateOnly(2026, 11, 30), null));
+        var bills = new BillService(_messes, _months, _bills, _mealService, _audit, _profiles, _clock);
+        await bills.RecordAsync(_managerId, _messId, new RecordBillRequest(
+            BillCategory.Rent, 7000, new DateOnly(2026, 11, 30), null, [new BillShareRequest(_aliceMemberId, 3500)]));
+        await bills.RecordAsync(_managerId, _messId, new RecordBillRequest(BillCategory.Electricity, 1000, new DateOnly(2026, 11, 30), null));
+        await bills.RecordPaymentAsync(_managerId, _messId, new RecordBillPaymentRequest(_aliceMemberId, 2026, 11, 1000, new DateOnly(2026, 11, 30), null));
         _clock.SetLocal(new DateTime(2026, 12, 1, 10, 0, 0));
 
         var d = await NewDashboardService().GetMineAsync(_aliceId, _messId, 2026, 11);
@@ -248,7 +250,8 @@ public sealed class SettlementServiceTests
         Assert.Equal((40, 45m, 1800m, 3000m), (d.Meals, d.MealRate, d.MealCost, d.Deposit));
         Assert.Equal(1200m, d.MealBalance);              // 3000 deposit − 1800 meal cost
         Assert.Equal((3500m, 500m, 4000m), (d.Rent, d.BillShares, d.OtherBills));
-        Assert.Equal(-2800m, d.NetBalance);              // 1200 − 4000: Alice must pay 2800
+        Assert.Equal((1000m, 3000m, BillPaymentStatus.PartlyPaid), (d.BillsPaid, d.BillsDue, d.BillsStatus));
+        Assert.Equal(-1800m, d.NetBalance);              // 1200 − 3000 still due: Alice must pay 1800
         Assert.Null(d.MyMealsToday);
     }
 

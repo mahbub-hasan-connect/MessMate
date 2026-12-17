@@ -88,4 +88,31 @@ public sealed class BillDomainTests
         Assert.Throws<DomainException>(() =>
             Bill.Record(month, (BillCategory)99, 1200m, new DateOnly(2026, 11, 5), null, Guid.NewGuid()));
     }
+
+    [Fact]
+    public void Split_FixedSharesFirst_TheRestEqually()
+    {
+        Guid a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid();
+
+        var shares = BillSplitter.Split(20000m, [a, b, c], new Dictionary<Guid, decimal> { [a] = 8000m });
+
+        Assert.Equal((8000m, 6000m, 6000m), (shares[a], shares[b], shares[c]));
+    }
+
+    [Fact]
+    public void Split_EveryoneFixed_MustMatchTheBill()
+    {
+        Guid a = Guid.NewGuid(), b = Guid.NewGuid();
+
+        Assert.Throws<DomainException>(() => BillSplitter.Split(1000m, [a, b], new Dictionary<Guid, decimal> { [a] = 400m, [b] = 400m }));
+        Assert.Equal(1000m, BillSplitter.Split(1000m, [a, b], new Dictionary<Guid, decimal> { [a] = 600m, [b] = 400m }).Values.Sum());
+    }
+
+    [Fact]
+    public void Split_FixedMoreThanTheBill_Throws()
+    {
+        var a = Guid.NewGuid();
+
+        Assert.Throws<DomainException>(() => BillSplitter.Split(100m, [a], new Dictionary<Guid, decimal> { [a] = 150m }));
+    }
 }

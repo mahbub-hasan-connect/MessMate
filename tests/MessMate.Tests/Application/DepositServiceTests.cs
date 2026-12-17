@@ -109,19 +109,4 @@ public sealed class DepositServiceTests
         Assert.Equal(0, _deposits.Count);
         Assert.Contains(_audit.Entries, e => e.Action == "DepositDeleted");
     }
-
-    [Fact]
-    public async Task SetRent_ByManager_Works_ButNegativeRentIsRejected()
-    {
-        await SetUpAsync();
-
-        await _messService.SetRentAsync(_managerId, _messId, _aliceMemberId, new SetRentRequest(3500));
-        var alice = (await _messes.FindByIdAsync(_messId))!.GetMember(_aliceMemberId);
-
-        Assert.Equal(3500m, alice.MonthlyRent);
-        await Assert.ThrowsAsync<DomainException>(() =>
-            _messService.SetRentAsync(_managerId, _messId, _aliceMemberId, new SetRentRequest(-1)));
-        await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
-            _messService.SetRentAsync(_aliceId, _messId, _aliceMemberId, new SetRentRequest(0)));
-    }
 }

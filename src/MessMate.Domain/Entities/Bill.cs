@@ -4,9 +4,10 @@ using MessMate.Domain.Enums;
 namespace MessMate.Domain.Entities;
 
 /// <summary>
-/// A shared bill of the mess for one month (electricity, gas, cook, Eid bonus, ...).
-/// It is split equally among the members who lived in the mess that month
-/// (see <see cref="Services.BillSplitter"/>) and is kept separate from the meal account.
+/// A shared bill of the mess for one month (flat rent, electricity, gas, cook, ...). By default it
+/// is split equally among the members who lived in the mess that month; the Manager can give some
+/// members a fixed (custom) share and the others split the rest (see <see cref="Services.BillSplitter"/>).
+/// Bills are kept separate from the meal account.
 /// </summary>
 public sealed class Bill : BaseEntity
 {
@@ -15,6 +16,8 @@ public sealed class Bill : BaseEntity
 
     /// <summary>Largest single bill accepted, to catch typing mistakes (an extra zero).</summary>
     public const decimal MaxAmount = 1_000_000m;
+
+    private readonly List<BillShare> _fixedShares = [];
 
     // Required by EF Core to rebuild the object from the database.
     private Bill()
@@ -42,14 +45,31 @@ public sealed class Bill : BaseEntity
     /// <summary>The user (Manager) who recorded it.</summary>
     public Guid RecordedByUserId { get; private set; }
 
+    /// <summary>Members with a custom amount; empty when the bill is split equally.</summary>
+    public IReadOnlyCollection<BillShare> FixedShares => _fixedShares.AsReadOnly();
+
+    /// <summary>True when at least one member has a custom amount.</summary>
+    public bool IsCustomSplit => _fixedShares.Count > 0;
+
+    /// <summary>Member id → custom amount, as <see cref="Services.BillSplitter.Split"/> takes it.</summary>
+    public IReadOnlyDictionary<Guid, decimal> FixedShareAmounts => _fixedShares.ToDictionary(s => s.MessMemberId, s => s.Amount);
+
     /// <summary>Records a bill inside an open month.</summary>
+    /// <param name="month">The bill's month (must be open).</param>
+    /// <param name="category">What kind of bill.</param>
+    /// <param name="amount">The whole mess's total.</param>
+    /// <param name="date">A day inside the month.</param>
+    /// <param name="note">Optional note.</param>
+    /// <param name="recordedByUserId">The Manager.</param>
+    /// <param name="fixedShares">Custom amounts for some members (empty: split equally). They cannot add up to more than the bill.</param>
     public static Bill Record(
         MonthPeriod month,
         BillCategory category,
         decimal amount,
         DateOnly date,
         string? note,
-        Guid recordedByUserId)
+        Guid recordedByUserId,
+        IReadOnlyCollection<BillShareDraft>? fixedShares = null)
     {
         ArgumentNullException.ThrowIfNull(month);
         month.EnsureOpen();
@@ -69,7 +89,7 @@ public sealed class Bill : BaseEntity
             throw new DomainException($"Bill amount must be more than 0 and at most {MaxAmount:0}.");
         }
 
-        return new Bill
+        var bill = new Bill
         {
             MessId = month.MessId,
             MonthPeriodId = month.Id,
@@ -79,6 +99,21 @@ public sealed class Bill : BaseEntity
             Note = Guard.Optional(note, "Note", NoteMaxLength),
             RecordedByUserId = recordedByUserId
         };
+
+        var shares = fixedShares ?? [];
+        if (shares.Select(s => s.MemberId).Distinct().Count() != shares.Count)
+        {
+            throw new DomainException("Each member can have only one custom share of a bill.");
+        }
+
+        bill._fixedShares.AddRange(shares.Select(s => BillShare.Create(bill.Id, s)));
+
+        if (bill._fixedShares.Sum(s => s.Amount) > bill.Amount)
+        {
+            throw new DomainException($"The custom shares add up to more than the bill (৳{bill.Amount:0.00}).");
+        }
+
+        return bill;
     }
 
     /// <summary>Checks that the bill can still be removed (its month must be open).</summary>

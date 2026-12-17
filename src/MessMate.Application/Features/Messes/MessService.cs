@@ -240,27 +240,6 @@ public sealed class MessService(
         return ToDetails(mess, manager);
     }
 
-    /// <summary>
-    /// Sets a member's fixed monthly room rent (Manager only). Rent is kept apart from
-    /// the shared meal cost, so it never changes the meal rate.
-    /// </summary>
-    public async Task<MembershipResponse> SetRentAsync(
-        Guid userId,
-        Guid messId,
-        Guid memberId,
-        SetRentRequest request,
-        CancellationToken cancellationToken = default)
-    {
-        var mess = await messRepository.GetRequiredAsync(messId, cancellationToken);
-        MessAccess.RequireManager(mess, userId);
-
-        var member = mess.GetMember(memberId);
-        member.SetMonthlyRent(request.MonthlyRent);
-
-        await messRepository.SaveChangesAsync(cancellationToken);
-        return new MembershipResponse(member.Id, mess.Id, member.Status);
-    }
-
     // ---------------------------------------------------------------- Members
 
     /// <summary>
