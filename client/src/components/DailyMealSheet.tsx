@@ -11,7 +11,7 @@ import { useMess } from '../useMess'
 
 /**
  * The daily entry sheet: pick a date and type every member's meal count by name, then save all.
- * The Manager can edit every row; a normal member sees everyone but can only edit their own row.
+ * The manager and co-hosts can edit every row; a normal member sees everyone but can only edit their own row.
  */
 export function DailyMealSheet({ onSaved }: { onSaved: () => Promise<void> }) {
   const [date, setDate] = useState(todayIso())
@@ -34,7 +34,7 @@ export function DailyMealSheet({ onSaved }: { onSaved: () => Promise<void> }) {
 
 function SheetForDate({ date, onSaved }: { date: string; onSaved: () => Promise<void> }) {
   const { messId } = useApp()
-  const { mess, isManager } = useMess()
+  const { mess, isManager, isCoHost } = useMess()
   const [y, m] = date.split('-').map(Number)
   const { data: board, error, reload } = useLoad(() => mealApi.board(messId!, y, m), [messId, y, m])
   const [drafts, setDrafts] = useState<Record<string, number>>({})
@@ -49,7 +49,7 @@ function SheetForDate({ date, onSaved }: { date: string; onSaved: () => Promise<
     .filter((r) => r.day !== undefined)
     .map((r) => ({ ...r, day: r.day! }))
 
-  const canEdit = (memberId: string) => isManager || memberId === mess.myMemberId
+  const canEdit = (memberId: string) => isManager || isCoHost || memberId === mess.myMemberId
   const changed = rows.filter((r) => canEdit(r.member.memberId) && drafts[r.member.memberId] !== undefined && drafts[r.member.memberId] !== r.day.count)
 
   const saveAll = async () => {
@@ -107,7 +107,7 @@ function SheetForDate({ date, onSaved }: { date: string; onSaved: () => Promise<
         <Button variant="contained" disabled={changed.length === 0} onClick={saveAll}>
           Save all
         </Button>
-        {!isManager && (
+        {!isManager && !isCoHost && (
           <Typography variant="body2" color="text.secondary">
             You can change your own meals until the cut-off time the night before.
           </Typography>

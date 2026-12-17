@@ -15,6 +15,14 @@ export interface AuthResponse {
   expiresAtUtc: string
 }
 
+export type SignUpMode = 'CreateMess' | 'JoinMess'
+
+export interface SignUpResponse {
+  token: string
+  expiresAtUtc: string
+  messId: string
+}
+
 export interface ProfileRequest {
   fullName: string
   phone: string
@@ -26,11 +34,21 @@ export interface ProfileRequest {
   institution: string | null
 }
 
+export interface Profile extends ProfileRequest {
+  userId: string
+}
+
 export interface MessSummary {
   messId: string
   name: string
   myRole: MemberRole
   myStatus: MembershipStatus
+}
+
+export interface Rules {
+  version: number
+  content: string
+  effectiveFromUtc: string
 }
 
 export interface MessDetails {
@@ -41,8 +59,17 @@ export interface MessDetails {
   rentNoticeDay: number
   lowBalanceThreshold: number
   autoMealsPerDay: number
+  currentRules: Rules | null
+  hasAcceptedCurrentRules: boolean
   myRole: MemberRole
+  isCoHost: boolean
   myMemberId: string
+}
+
+export interface JoinPreview {
+  messId: string
+  name: string
+  currentRules: Rules | null
 }
 
 export interface MessSettings {
@@ -56,16 +83,43 @@ export interface Member {
   memberId: string
   fullName: string
   role: MemberRole
+  isCoHost: boolean
   roomNumber: string | null
   joinedAtUtc: string | null
 }
 
-export interface Application {
+/** Everything a member registered with (Manager only). */
+export interface MemberDetails {
   memberId: string
-  userId: string
+  role: MemberRole
+  isCoHost: boolean
   status: MembershipStatus
-  appliedAtUtc: string
-  profile: { fullName: string; phone: string; institution: string | null } | null
+  joinedAtUtc: string | null
+  leftAtUtc: string | null
+  acceptedRulesVersion: number | null
+  profile: Profile | null
+}
+
+export type ProfileChangeStatus = 'Pending' | 'Approved' | 'Rejected'
+
+export interface ProfileChange {
+  requestId: string
+  memberId: string
+  status: ProfileChangeStatus
+  requestedAtUtc: string
+  current: Profile | null
+  requested: Profile
+}
+
+export interface MyProfile {
+  profile: Profile | null
+  pendingChange: ProfileChange | null
+}
+
+export interface ProfileChangeResult {
+  applied: boolean
+  profile: Profile | null
+  pendingChange: ProfileChange | null
 }
 
 export interface DayMeals {
@@ -128,14 +182,29 @@ export interface Deposit {
   note: string | null
 }
 
+export interface MemberDepositTotal {
+  memberId: string
+  memberName: string
+  total: number
+  count: number
+  lastDate: string | null
+}
+
 export interface DepositMonth {
   total: number
   deposits: Deposit[]
+  byMember: MemberDepositTotal[]
 }
 
-export type BillCategory = 'Electricity' | 'Gas' | 'Water' | 'Internet' | 'Cook' | 'EidBonus' | 'Miscellaneous'
+export type BillCategory = 'Rent' | 'Electricity' | 'Gas' | 'Water' | 'Internet' | 'Cook' | 'EidBonus' | 'Miscellaneous'
 
-export const BILL_CATEGORIES: BillCategory[] = ['Electricity', 'Gas', 'Water', 'Internet', 'Cook', 'EidBonus', 'Miscellaneous']
+export const BILL_CATEGORIES: BillCategory[] = ['Rent', 'Electricity', 'Gas', 'Water', 'Internet', 'Cook', 'EidBonus', 'Miscellaneous']
+
+export interface BillShare {
+  memberId: string
+  fullName: string
+  amount: number
+}
 
 export interface Bill {
   billId: string
@@ -143,30 +212,55 @@ export interface Bill {
   amount: number
   date: string
   note: string | null
+  isCustomSplit: boolean
+  fixedShares: BillShare[]
 }
 
 export interface BillMonth {
   year: number
   month: number
   total: number
+  categories: { category: BillCategory; total: number }[]
   bills: Bill[]
+  payments: BillPayment[]
 }
 
-export interface MyBills {
-  year: number
-  month: number
-  residentCount: number
-  rent: number
-  lines: { category: BillCategory; total: number; myShare: number }[]
-  otherBillsTotal: number
+export type BillPaymentStatus = 'NoBills' | 'Due' | 'PartlyPaid' | 'Paid'
+
+export interface MemberBillShare {
+  category: BillCategory
+  share: number
+  isCustom: boolean
+}
+
+export interface BillPayment {
+  paymentId: string
+  memberId: string
+  fullName: string
+  amount: number
+  date: string
+  note: string | null
 }
 
 export interface MemberBillsRow {
   memberId: string
   fullName: string
-  rent: number
-  shares: { category: BillCategory; share: number }[]
+  shares: MemberBillShare[]
   total: number
+  paid: number
+  due: number
+  status: BillPaymentStatus
+}
+
+export interface MyBills {
+  year: number
+  month: number
+  lines: MemberBillShare[]
+  total: number
+  paid: number
+  due: number
+  status: BillPaymentStatus
+  payments: BillPayment[]
 }
 
 export interface MemberSettlementRow {
@@ -192,10 +286,14 @@ export interface MyDashboard {
   rent: number
   billShares: number
   otherBills: number
+  billsPaid: number
+  billsDue: number
+  billsStatus: BillPaymentStatus
   netBalance: number
   myMealsToday: number | null
 }
 
+/** The mess overview (general dashboard): the shared meal account only, visible to every member. */
 export interface Dashboard {
   messName: string
   year: number
@@ -208,8 +306,8 @@ export interface Dashboard {
   totalDeposits: number
   cashInHand: number
   mealsToday: number | null
-  me: { memberId: string; role: MemberRole; meals: number; mealCost: number; deposit: number; balance: number; monthlyRent: number }
   bazarByCategory: { category: ItemCategory; amount: number }[]
+  bazarByItem: { name: string; amount: number }[]
   dailyBazar: { date: string; amount: number }[]
   members: MemberSettlementRow[]
 }

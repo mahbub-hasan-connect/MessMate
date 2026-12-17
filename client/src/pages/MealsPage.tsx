@@ -12,9 +12,10 @@ import { useMess } from '../useMess'
 
 type Message = { type: 'success' | 'error'; text: string } | null
 
+/** Meal entry for the whole mess: the manager and co-hosts edit everyone, the manager also sets the auto count. */
 export function MealsPage() {
   const { messId, year, month } = useApp()
-  const { mess, isManager, reload: reloadMess } = useMess()
+  const { mess, isManager, isCoHost, reload: reloadMess } = useMess()
   const { data: board, error, reload } = useLoad(() => mealApi.board(messId!, year, month), [messId, year, month])
 
   const [form, setForm] = useState({ memberId: '', from: todayIso(), to: todayIso(), count: 2 })
@@ -60,10 +61,6 @@ export function MealsPage() {
 
   return (
     <Stack spacing={3}>
-      <Typography variant="h5" sx={{ fontWeight: 700 }}>
-        Meals
-      </Typography>
-
       <DailyMealSheet onSaved={reload} />
 
       <Card variant="outlined">
@@ -75,7 +72,7 @@ export function MealsPage() {
             For example 0 meals while someone is away for a week. An entered count always wins over the auto count.
           </Typography>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' }, flexWrap: 'wrap' }}>
-            {isManager && (
+            {(isManager || isCoHost) && (
               <TextField select size="small" label="Member" value={form.memberId} onChange={(e) => setForm({ ...form, memberId: e.target.value })} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }} sx={{ minWidth: 180 }}>
                 <MenuItem value="">Me</MenuItem>
                 {board.members.map((m) => (

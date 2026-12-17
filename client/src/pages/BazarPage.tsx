@@ -5,7 +5,7 @@ import {
   MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography,
 } from '@mui/material'
 import { useState } from 'react'
-import { bazarApi, catalogApi, type NewBazarLine } from '../api/endpoints'
+import { bazarApi, catalogApi, messApi, type NewBazarLine } from '../api/endpoints'
 import { ITEM_CATEGORIES, MEASURE_UNITS, type BazarStatus, type ItemNameSuggestion } from '../api/types'
 import { useApp } from '../auth/AppContext'
 import { categoryLabel, money, todayIso } from '../format'
@@ -33,9 +33,10 @@ function lineForName(line: NewBazarLine, typed: string, known: ItemNameSuggestio
   }
 }
 
+/** Every bazar of the month. The manager approves; the manager and co-hosts can add bazar for anyone. */
 export function BazarPage() {
   const { messId, year, month } = useApp()
-  const { isManager } = useMess()
+  const { isManager, isCoHost } = useMess()
   const { data, error, reload } = useLoad(() => bazarApi.month(messId!, year, month), [messId, year, month])
   const [open, setOpen] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -55,17 +56,14 @@ export function BazarPage() {
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" sx={{ alignItems: 'center' }}>
-        <Typography variant="h5" sx={{ fontWeight: 700, flexGrow: 1 }}>
-          Bazar
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 2 }}>
+        <Typography color="text.secondary" sx={{ flexGrow: 1 }}>
+          Approved {money(data.approvedTotal)} · Pending {money(data.pendingTotal)}. Only approved bazar counts in the meal rate.
         </Typography>
         <Button variant="contained" startIcon={<AddIcon />} onClick={() => setOpen(true)}>
           Add bazar
         </Button>
       </Stack>
-      <Typography color="text.secondary">
-        Approved {money(data.approvedTotal)} · Pending {money(data.pendingTotal)}. Only approved bazar counts in the meal rate.
-      </Typography>
       {actionError && <Alert severity="error">{actionError}</Alert>}
 
       <Card variant="outlined">
@@ -126,9 +124,10 @@ export function BazarPage() {
 
       <AddBazarDialog
         open={open}
+        chooseBuyer={isManager || isCoHost}
         onClose={() => setOpen(false)}
-        onSave={async (date, note, lines) => {
-          await bazarApi.create(messId!, date, note, lines)
+        onSave={async (date, note, lines, buyer) => {
+          await bazarApi.create(messId!, date, note, lines, buyer)
           setOpen(false)
           await reload()
         }}
@@ -137,13 +136,20 @@ export function BazarPage() {
   )
 }
 
-function AddBazarDialog(props: {
+export function AddBazarDialog(props: {
   open: boolean
+  /** The manager and co-hosts may record bazar someone else bought. */
+  chooseBuyer?: boolean
   onClose: () => void
-  onSave: (date: string, note: string, lines: NewBazarLine[]) => Promise<void>
+  onSave: (date: string, note: string, lines: NewBazarLine[], buyerMemberId: string | null) => Promise<void>
 }) {
   const { messId } = useApp()
   const { data: names } = useLoad(() => catalogApi.itemNames(messId!), [messId, props.open])
+  const { data: members } = useLoad(
+    () => (props.chooseBuyer ? messApi.members(messId!) : Promise.resolve([])),
+    [messId, props.chooseBuyer],
+  )
+  const [buyer, setBuyer] = useState('')
   const known = names ?? []
   const [date, setDate] = useState(todayIso())
   const [note, setNote] = useState('')
@@ -156,7 +162,7 @@ function AddBazarDialog(props: {
   const save = async () => {
     setError(null)
     try {
-      await props.onSave(date, note, lines)
+      await props.onSave(date, note, lines, buyer || null)
       setLines([emptyLine()])
       setNote('')
     } catch (e) {
@@ -171,6 +177,24 @@ function AddBazarDialog(props: {
         <Stack spacing={2} sx={{ pt: 1 }}>
           <Stack direction="row" spacing={2}>
             <TextField size="small" type="date" label="Date" value={date} onChange={(e) => setDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+            {props.chooseBuyer && (
+              <TextField
+                select
+                size="small"
+                label="Bought by"
+                value={buyer}
+                onChange={(e) => setBuyer(e.target.value)}
+                slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+                sx={{ minWidth: 170 }}
+              >
+                <MenuItem value="">Me</MenuItem>
+                {(members ?? []).map((m) => (
+                  <MenuItem key={m.memberId} value={m.memberId}>
+                    {m.fullName}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
             <TextField size="small" fullWidth label="Note" value={note} onChange={(e) => setNote(e.target.value)} />
           </Stack>
           {lines.map((line, i) => (

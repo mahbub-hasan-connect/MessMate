@@ -17,6 +17,8 @@ export function DepositsPage() {
   const { data: members } = useLoad(() => messApi.members(messId!), [messId])
   const [form, setForm] = useState({ memberId: '', amount: '', date: todayIso(), note: '' })
   const [message, setMessage] = useState<string | null>(null)
+  // A member id to show only their deposits; '' shows everyone.
+  const [filter, setFilter] = useState('')
 
   const act = async (action: () => Promise<unknown>) => {
     setMessage(null)
@@ -31,10 +33,12 @@ export function DepositsPage() {
   if (error) return <Alert severity="error">{error}</Alert>
   if (!data) return <LinearProgress />
 
+  const shown = filter ? data.deposits.filter((d) => d.memberId === filter) : data.deposits
+
   return (
     <Stack spacing={3}>
-      <Typography variant="h5" sx={{ fontWeight: 700 }}>
-        Deposits · {money(data.total)}
+      <Typography color="text.secondary">
+        Meal deposits this month: <b>{money(data.total)}</b>
       </Typography>
 
       {isManager && (
@@ -72,6 +76,44 @@ export function DepositsPage() {
       )}
       {message && <Alert severity="error">{message}</Alert>}
 
+      {/* Who has deposited how much: members at 0 are listed too, so nobody is missed. */}
+      <Card variant="outlined">
+        <CardContent>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+            By member
+          </Typography>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>Member</TableCell>
+                <TableCell align="right">Deposits</TableCell>
+                <TableCell>Last deposit</TableCell>
+                <TableCell align="right">Total</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {data.byMember.map((t) => (
+                <TableRow key={t.memberId} selected={t.memberId === filter}>
+                  <TableCell>
+                    <Button size="small" sx={{ textTransform: 'none' }} onClick={() => setFilter(filter === t.memberId ? '' : t.memberId)}>
+                      {t.memberName}
+                    </Button>
+                  </TableCell>
+                  <TableCell align="right">{t.count}</TableCell>
+                  <TableCell>{t.lastDate ?? '—'}</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600, color: t.total === 0 ? 'error.main' : undefined }}>
+                    {money(t.total)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <Typography variant="caption" color="text.secondary">
+            Click a name to show only their deposits below.
+          </Typography>
+        </CardContent>
+      </Card>
+
       <Card variant="outlined">
         <Table size="small">
           <TableHead>
@@ -84,14 +126,14 @@ export function DepositsPage() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {data.deposits.length === 0 && (
+            {shown.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5} sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
                   No deposits this month.
                 </TableCell>
               </TableRow>
             )}
-            {data.deposits.map((d) => (
+            {shown.map((d) => (
               <TableRow key={d.depositId}>
                 <TableCell>{d.date}</TableCell>
                 <TableCell>{d.memberName}</TableCell>

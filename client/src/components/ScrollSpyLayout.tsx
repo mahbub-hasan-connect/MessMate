@@ -1,0 +1,130 @@
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
+import {
+  AppBar, Box, Button, Chip, Drawer, List, ListItemButton, ListItemIcon, ListItemText, Toolbar, Typography,
+} from '@mui/material'
+import { useEffect, useState, type ReactNode } from 'react'
+import { profileApi } from '../api/endpoints'
+import { useApp } from '../auth/AppContext'
+import { useLoad } from '../useLoad'
+import { useMess } from '../useMess'
+import { MonthPicker } from './MonthPicker'
+
+const DRAWER_WIDTH = 230
+/** A section counts as "current" once its top passes this share of the screen height. */
+const SPY_LINE = 0.35
+
+export interface PageSection {
+  id: string
+  label: string
+  icon: ReactNode
+  content: ReactNode
+}
+
+/**
+ * One long page with every section stacked. The left sidebar lists the sections and highlights
+ * the one being read while scrolling; clicking a name scrolls to it.
+ */
+export function ScrollSpyLayout({ sections }: { sections: PageSection[] }) {
+  const { signOut, selectMess } = useApp()
+  const { mess, isManager, isCoHost } = useMess()
+  const { data: profile } = useLoad(() => profileApi.get(), [])
+  const [active, setActive] = useState(sections[0]?.id)
+
+  useEffect(() => {
+    const onScroll = () => {
+      // At the very bottom the last section is current even if it is short.
+      if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) {
+        setActive(sections[sections.length - 1]?.id)
+        return
+      }
+      let current = sections[0]?.id
+      for (const section of sections) {
+        const element = document.getElementById(section.id)
+        if (element && element.getBoundingClientRect().top <= window.innerHeight * SPY_LINE) current = section.id
+      }
+      setActive(current)
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    // Sections grow as their data loads, which moves the others without any scrolling.
+    const observer = new ResizeObserver(onScroll)
+    observer.observe(document.body)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      observer.disconnect()
+    }
+  }, [sections])
+
+  const goTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
+  return (
+    <Box sx={{ display: 'flex' }}>
+      <AppBar position="fixed" sx={{ zIndex: (theme) => theme.zIndex.drawer + 1 }}>
+        <Toolbar sx={{ gap: 2 }}>
+          <Typography variant="h6" sx={{ fontWeight: 700 }}>
+            MessMate
+          </Typography>
+          {/* Whose account this is and which mess is open, so nobody mixes up accounts. */}
+          <Typography variant="body1" noWrap sx={{ flexGrow: 1, opacity: 0.9 }}>
+            {profile?.fullName}
+            {mess && ` · ${mess.name}`}
+          </Typography>
+          {mess && <Chip size="small" label={isManager ? 'Manager' : isCoHost ? 'Co-host' : 'Member'} sx={{ bgcolor: 'rgba(255,255,255,0.2)', color: 'inherit' }} />}
+          <MonthPicker />
+          <Button color="inherit" startIcon={<SwapHorizIcon />} onClick={() => selectMess(null)}>
+            Switch mess
+          </Button>
+          <Button color="inherit" onClick={signOut}>
+            Sign out
+          </Button>
+        </Toolbar>
+      </AppBar>
+      <Drawer
+        variant="permanent"
+        sx={{ width: DRAWER_WIDTH, flexShrink: 0, '& .MuiDrawer-paper': { width: DRAWER_WIDTH, boxSizing: 'border-box' } }}
+      >
+        <Toolbar />
+        <List component="nav" aria-label="Sections">
+          {sections.map((section) => (
+            <ListItemButton
+              key={section.id}
+              selected={active === section.id}
+              aria-current={active === section.id ? 'location' : undefined}
+              onClick={() => goTo(section.id)}
+              sx={{
+                borderLeft: 3,
+                borderColor: active === section.id ? 'primary.main' : 'transparent',
+                '&.Mui-selected .MuiListItemText-primary': { fontWeight: 700, color: 'primary.main' },
+                '&.Mui-selected .MuiListItemIcon-root': { color: 'primary.main' },
+              }}
+            >
+              <ListItemIcon sx={{ minWidth: 40 }}>{section.icon}</ListItemIcon>
+              <ListItemText primary={section.label} />
+            </ListItemButton>
+          ))}
+        </List>
+      </Drawer>
+      <Box component="main" sx={{ flexGrow: 1, p: 3, minWidth: 0 }}>
+        <Toolbar />
+        {sections.map((section, i) => (
+          <Box
+            key={section.id}
+            id={section.id}
+            component="section"
+            aria-labelledby={`${section.id}-title`}
+            sx={{ scrollMarginTop: 80, pb: 5, mb: 5, borderBottom: i < sections.length - 1 ? 1 : 0, borderColor: 'divider' }}
+          >
+            <Typography id={`${section.id}-title`} variant="h5" sx={{ fontWeight: 700, mb: 2 }}>
+              {section.label}
+            </Typography>
+            {section.content}
+          </Box>
+        ))}
+        {/* Room so the last section can scroll to the top of the screen. */}
+        <Box sx={{ height: '40vh' }} />
+      </Box>
+    </Box>
+  )
+}

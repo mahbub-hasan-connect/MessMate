@@ -1,8 +1,10 @@
 // One function per API endpoint the UI uses.
 import { api } from './client'
 import type {
-  Application, AuthResponse, BazarEntry, BazarMonth, BillCategory, BillMonth, Dashboard, DayMeals, DepositMonth,
-  ItemCategory, ItemNameSuggestion, MealBoard, MeasureUnit, Member, MemberBillsRow, MessDetails, MessSettings, MessSummary, MyBills, MyDashboard, ProfileRequest,
+  AuthResponse, BazarEntry, BazarMonth, Bill, BillCategory, BillMonth, BillPayment, Dashboard, DayMeals, DepositMonth,
+  ItemCategory, ItemNameSuggestion, JoinPreview, MealBoard, MeasureUnit, Member, MemberBillsRow, MemberDetails, MessDetails,
+  MessSettings, MessSummary, MyBills, MyDashboard, MyProfile, Profile, ProfileChange, ProfileChangeResult, ProfileRequest,
+  Rules, SignUpMode, SignUpResponse,
 } from './types'
 
 const month = (year: number, m: number) => `year=${year}&month=${m}`
@@ -10,13 +12,28 @@ const month = (year: number, m: number) => `year=${year}&month=${m}`
 export const authApi = {
   login: (email: string, password: string) =>
     api<AuthResponse>('/auth/login', { method: 'POST', body: { email, password } }),
-  register: (email: string, password: string) =>
-    api<AuthResponse>('/auth/register', { method: 'POST', body: { email, password, phoneNumber: null } }),
+  /** One step: account + profile + create a mess (or join one with its code and accept its rules). */
+  signUp: (body: {
+    email: string
+    password: string
+    profile: ProfileRequest
+    mode: SignUpMode
+    messName: string | null
+    joinCode: string | null
+    acceptedRulesVersion: number | null
+  }) => api<SignUpResponse>('/auth/signup', { method: 'POST', body }),
 }
 
 export const profileApi = {
-  get: () => api<ProfileRequest>('/profile'),
-  submit: (profile: ProfileRequest) => api<ProfileRequest>('/profile', { method: 'POST', body: profile }),
+  get: () => api<Profile>('/profile'),
+  submit: (profile: ProfileRequest) => api<Profile>('/profile', { method: 'POST', body: profile }),
+  /** My profile in a mess, with my change request waiting for the Manager. */
+  mine: (messId: string) => api<MyProfile>(`/messes/${messId}/my-profile`),
+  requestChange: (messId: string, profile: ProfileRequest) =>
+    api<ProfileChangeResult>(`/messes/${messId}/my-profile`, { method: 'PUT', body: profile }),
+  pendingChanges: (messId: string) => api<ProfileChange[]>(`/messes/${messId}/profile-changes`),
+  decide: (messId: string, requestId: string, approve: boolean) =>
+    api<ProfileChange>(`/messes/${messId}/profile-changes/${requestId}/${approve ? 'approve' : 'reject'}`, { method: 'POST' }),
 }
 
 export const messApi = {
@@ -25,16 +42,17 @@ export const messApi = {
   create: (name: string) => api<MessDetails>('/messes', { method: 'POST', body: { name } }),
   updateSettings: (messId: string, settings: MessSettings) =>
     api<MessDetails>(`/messes/${messId}/settings`, { method: 'PUT', body: settings }),
-  join: (joinCode: string) =>
-    api('/messes/join', { method: 'POST', body: { joinCode, acceptedRulesVersion: null } }),
+  preview: (joinCode: string) => api<JoinPreview>(`/messes/join/${encodeURIComponent(joinCode)}`),
+  join: (joinCode: string, acceptedRulesVersion: number | null) =>
+    api('/messes/join', { method: 'POST', body: { joinCode, acceptedRulesVersion } }),
+  acceptRules: (messId: string) => api<MessDetails>(`/messes/${messId}/rules/accept`, { method: 'POST' }),
+  publishRules: (messId: string, content: string) => api<Rules>(`/messes/${messId}/rules`, { method: 'POST', body: { content } }),
+  regenerateJoinCode: (messId: string) => api<MessDetails>(`/messes/${messId}/join-code`, { method: 'POST' }),
   members: (messId: string) => api<Member[]>(`/messes/${messId}/members`),
-  applications: (messId: string) => api<Application[]>(`/messes/${messId}/applications`),
-  approve: (messId: string, memberId: string) =>
-    api(`/messes/${messId}/members/${memberId}/approve`, { method: 'POST', body: { note: null } }),
-  activate: (messId: string, memberId: string) =>
-    api(`/messes/${messId}/members/${memberId}/activate`, { method: 'POST' }),
-  setRent: (messId: string, memberId: string, monthlyRent: number) =>
-    api(`/messes/${messId}/members/${memberId}/rent`, { method: 'PUT', body: { monthlyRent } }),
+  memberDetails: (messId: string, memberId: string) => api<MemberDetails>(`/messes/${messId}/members/${memberId}`),
+  setCoHost: (messId: string, memberId: string, isCoHost: boolean) =>
+    api<Member>(`/messes/${messId}/members/${memberId}/co-host`, { method: 'PUT', body: { isCoHost } }),
+  remove: (messId: string, memberId: string) => api(`/messes/${messId}/members/${memberId}/remove`, { method: 'POST' }),
 }
 
 export const dashboardApi = {
@@ -68,11 +86,12 @@ export const catalogApi = {
 
 export const bazarApi = {
   month: (messId: string, year: number, m: number) => api<BazarMonth>(`/messes/${messId}/bazar?${month(year, m)}`),
-  create: (messId: string, date: string, note: string, lines: NewBazarLine[]) =>
+  /** buyerMemberId null = the signed-in member bought it. */
+  create: (messId: string, date: string, note: string, lines: NewBazarLine[], buyerMemberId: string | null = null) =>
     api<BazarEntry>(`/messes/${messId}/bazar`, {
       method: 'POST',
       body: {
-        buyerMemberId: null,
+        buyerMemberId,
         date,
         note: note || null,
         // A catalog item is sent by id (the server uses its name and category); otherwise the typed name.
@@ -99,7 +118,15 @@ export const billApi = {
   mine: (messId: string, year: number, m: number) => api<MyBills>(`/messes/${messId}/bills/mine?${month(year, m)}`),
   members: (messId: string, year: number, m: number) =>
     api<MemberBillsRow[]>(`/messes/${messId}/bills/members?${month(year, m)}`),
-  record: (messId: string, category: BillCategory, amount: number, date: string, note: string) =>
-    api(`/messes/${messId}/bills`, { method: 'POST', body: { category, amount, date, note: note || null } }),
+  record: (
+    messId: string,
+    body: { category: BillCategory; amount: number; date: string; note: string | null; fixedShares: { memberId: string; amount: number }[] | null },
+  ) => api<Bill>(`/messes/${messId}/bills`, { method: 'POST', body }),
   remove: (messId: string, billId: string) => api(`/messes/${messId}/bills/${billId}`, { method: 'DELETE' }),
+  copyPrevious: (messId: string, year: number, m: number) =>
+    api<Bill[]>(`/messes/${messId}/bills/copy-previous`, { method: 'POST', body: { year, month: m } }),
+  /** amount null = pay everything still due this month. */
+  pay: (messId: string, body: { memberId: string; year: number; month: number; amount: number | null; date: string; note: string | null }) =>
+    api<BillPayment>(`/messes/${messId}/bills/payments`, { method: 'POST', body }),
+  removePayment: (messId: string, paymentId: string) => api(`/messes/${messId}/bills/payments/${paymentId}`, { method: 'DELETE' }),
 }

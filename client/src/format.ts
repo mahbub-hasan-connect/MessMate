@@ -15,6 +15,14 @@ export const monthLabel = (year: number, month: number) =>
 
 export const categoryLabel = (category: string) => (category === 'FishAndMeat' ? 'Fish & Meat' : category)
 
-const BILL_LABELS: Record<string, string> = { Cook: 'Cook (bua)', EidBonus: 'Eid bonus' }
+const BILL_LABELS: Record<string, string> = { Rent: 'Flat rent', Cook: 'Cook (bua)', EidBonus: 'Eid bonus' }
 
 export const billLabel = (category: string) => BILL_LABELS[category] ?? category
+
+/** A UTC timestamp from the API shown as the local calendar date (yyyy-MM-dd). */
+export const localDate = (utc: string | null | undefined) => {
+  if (!utc) return '—'
+  const d = new Date(utc.endsWith('Z') ? utc : `${utc}Z`)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
