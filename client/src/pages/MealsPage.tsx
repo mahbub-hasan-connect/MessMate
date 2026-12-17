@@ -59,6 +59,15 @@ export function MealsPage() {
 
   const days = board.members[0]?.days.length ? Array.from({ length: new Date(year, month, 0).getDate() }, (_, i) => i + 1) : []
 
+  // Meals of the whole mess on each day of the month (entered and auto counts).
+  const dayTotals = new Map<number, number>()
+  for (const member of board.members) {
+    for (const d of member.days) {
+      const day = Number(d.date.slice(8))
+      dayTotals.set(day, (dayTotals.get(day) ?? 0) + d.count)
+    }
+  }
+
   return (
     <Stack spacing={3}>
       <DailyMealSheet onSaved={reload} />
@@ -174,6 +183,16 @@ export function MealsPage() {
                     </TableRow>
                   )
                 })}
+                {/* Grand total: how many meals the whole mess had each day. */}
+                <TableRow sx={{ bgcolor: 'action.hover', '& td': { fontWeight: 700, borderTop: 2, borderColor: 'divider' } }}>
+                  <TableCell>Total</TableCell>
+                  {days.map((day) => (
+                    <TableCell key={day} align="center" sx={{ px: 0.5 }}>
+                      {dayTotals.get(day) ?? 0}
+                    </TableCell>
+                  ))}
+                  <TableCell align="right">{board.mealsToDate}</TableCell>
+                </TableRow>
               </TableBody>
             </Table>
           </Box>

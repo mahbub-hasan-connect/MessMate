@@ -101,6 +101,12 @@ function SheetForDate({ date, onSaved }: { date: string; onSaved: () => Promise<
               </TableCell>
             </TableRow>
           ))}
+          {/* The day's total, with what is being typed. */}
+          <TableRow sx={{ '& td': { fontWeight: 700, borderTop: 2, borderColor: 'divider' } }}>
+            <TableCell>Total</TableCell>
+            <TableCell sx={{ pl: 3 }}>{rows.reduce((sum, r) => sum + (drafts[r.member.memberId] ?? r.day.count), 0)}</TableCell>
+            <TableCell sx={{ color: 'text.secondary' }}>{rows.reduce((sum, r) => sum + r.day.count, 0)} saved</TableCell>
+          </TableRow>
         </TableBody>
       </Table>
       <Stack direction="row" spacing={2} sx={{ mt: 2, alignItems: 'center' }}>
