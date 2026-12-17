@@ -26,9 +26,15 @@ export function OverviewSection() {
   const { mess, isManager } = useMess()
   const { data: d, error, loading, reload } = useLoad(() => dashboardApi.get(messId!, year, month), [messId, year, month])
   const [closeError, setCloseError] = useState<string | null>(null)
+  // The pie slice the user clicked, to show its amount and share in words.
+  const [picked, setPicked] = useState<number | null>(null)
 
   if (error) return <Alert severity="error">{error}</Alert>
   if (!d) return <LinearProgress />
+
+  const itemTotal = d.bazarByItem.reduce((sum, item) => sum + item.amount, 0)
+  const percent = (value: number) => (itemTotal > 0 ? `${((value / itemTotal) * 100).toFixed(1)}%` : '0%')
+  const pickedItem = picked !== null ? d.bazarByItem[picked] : undefined
 
   const closeMonth = async () => {
     if (!window.confirm(`Close ${monthLabel(d.year, d.month)}? The meal rate and balances become final.`)) return
@@ -45,7 +51,7 @@ export function OverviewSection() {
     { label: 'Meal rate', value: money(d.mealRate), hint: d.status === 'Closed' ? 'Final' : 'Running estimate' },
     { label: 'Total meals', value: d.totalMeals, hint: d.mealsToday !== null ? `${d.mealsToday} today` : undefined },
     { label: 'Total expense', value: money(d.totalBazar), hint: 'Approved bazar' },
-    { label: 'Total deposit', value: money(d.totalDeposits) },
+    { label: 'Total deposit', value: money(d.totalDeposits), hint: 'Meal deposits' },
     { label: 'Net balance', value: money(d.cashInHand), hint: 'Deposit − expense (cash in hand)', color: balanceColor(d.cashInHand) },
   ]
 
@@ -77,6 +83,41 @@ export function OverviewSection() {
         ))}
       </Box>
 
+      <Card variant="outlined">
+        <CardContent>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+            Members balance
+          </Typography>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>Name</TableCell>
+                <TableCell align="right">Meal count</TableCell>
+                <TableCell align="right">Meal deposit</TableCell>
+                <TableCell align="right">Expense</TableCell>
+                <TableCell align="right">Net balance</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {d.members.map((m) => (
+                <TableRow key={m.memberId} selected={m.memberId === mess?.myMemberId}>
+                  <TableCell>{m.fullName}</TableCell>
+                  <TableCell align="right">{m.meals}</TableCell>
+                  <TableCell align="right">{money(m.deposit)}</TableCell>
+                  <TableCell align="right">{money(m.mealCost)}</TableCell>
+                  <TableCell align="right" sx={{ color: balanceColor(m.balance), fontWeight: 600 }}>
+                    {money(m.balance)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <Typography variant="caption" color="text.secondary">
+            Expense = meals × meal rate. A negative balance means the member still has to pay.
+          </Typography>
+        </CardContent>
+      </Card>
+
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, md: 7 }}>
           <Card variant="outlined" sx={{ height: '100%' }}>
@@ -107,13 +148,16 @@ export function OverviewSection() {
               {d.bazarByItem.length === 0 ? (
                 <Typography color="text.secondary" sx={{ py: 8, textAlign: 'center' }}>No approved bazar yet.</Typography>
               ) : (
+                <>
                 <PieChart
                   height={280}
+                  onItemClick={(_, item) => setPicked(item.dataIndex === picked ? null : item.dataIndex)}
                   series={[
                     {
                       innerRadius: 50,
                       paddingAngle: 1,
-                      valueFormatter: (v) => money(v.value),
+                      highlightScope: { fade: 'global', highlight: 'item' },
+                      valueFormatter: (v) => `${money(v.value)} (${percent(v.value)})`,
                       data: d.bazarByItem.map((item, i) => ({
                         id: i,
                         value: item.amount,
@@ -123,46 +167,17 @@ export function OverviewSection() {
                     },
                   ]}
                 />
+                <Typography variant="body2" sx={{ textAlign: 'center', minHeight: 24, fontWeight: pickedItem ? 600 : 400 }} color={pickedItem ? 'text.primary' : 'text.secondary'}>
+                  {pickedItem
+                    ? `${pickedItem.name}: ${money(pickedItem.amount)} · ${percent(pickedItem.amount)} of bazar spending`
+                    : 'Click a slice to see its share.'}
+                </Typography>
+                </>
               )}
             </CardContent>
           </Card>
         </Grid>
       </Grid>
-
-      <Card variant="outlined">
-        <CardContent>
-          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-            Members balance
-          </Typography>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>Name</TableCell>
-                <TableCell align="right">Meal count</TableCell>
-                <TableCell align="right">Deposit</TableCell>
-                <TableCell align="right">Expense</TableCell>
-                <TableCell align="right">Net balance</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {d.members.map((m) => (
-                <TableRow key={m.memberId} selected={m.memberId === mess?.myMemberId}>
-                  <TableCell>{m.fullName}</TableCell>
-                  <TableCell align="right">{m.meals}</TableCell>
-                  <TableCell align="right">{money(m.deposit)}</TableCell>
-                  <TableCell align="right">{money(m.mealCost)}</TableCell>
-                  <TableCell align="right" sx={{ color: balanceColor(m.balance), fontWeight: 600 }}>
-                    {money(m.balance)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          <Typography variant="caption" color="text.secondary">
-            Expense = meals × meal rate. A negative balance means the member still has to pay.
-          </Typography>
-        </CardContent>
-      </Card>
     </Stack>
   )
 }

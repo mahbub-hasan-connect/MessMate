@@ -58,7 +58,7 @@ export function MyDashboardSection() {
               <Row label="Meals today" value={d.myMealsToday ?? '—'} />
               <Row label={`Meal rate (${d.status === 'Closed' ? 'final' : 'running'})`} value={money(d.mealRate)} />
               <Row label="My meal expense" value={money(d.mealCost)} />
-              <Row label="My deposit" value={money(d.deposit)} />
+              <Row label="My meal deposits" value={money(d.deposit)} />
               <Divider sx={{ my: 1 }} />
               <Row label="Meal balance" value={money(d.mealBalance)} color={balanceColor(d.mealBalance)} strong />
             </CardContent>
@@ -76,7 +76,7 @@ export function MyDashboardSection() {
               <Row label="Flat rent (my share)" value={money(d.rent)} />
               <Row label="Other bills (my share)" value={money(d.billShares)} />
               <Row label="Total" value={money(d.otherBills)} />
-              <Row label="Paid" value={money(d.billsPaid)} color="success.main" />
+              <Row label="Deposited (rent & bills)" value={money(d.billsPaid)} color="success.main" />
               <Divider sx={{ my: 1 }} />
               <Row label="Due" value={money(d.billsDue)} color={d.billsDue > 0 ? 'error.main' : 'success.main'} strong />
               {d.billsStatus === 'Paid' && (

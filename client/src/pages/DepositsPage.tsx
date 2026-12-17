@@ -10,6 +10,10 @@ import { money, todayIso } from '../format'
 import { useLoad } from '../useLoad'
 import { useMess } from '../useMess'
 
+/**
+ * The meal account's deposits: money members give for food (bazar). It is compared with each
+ * member's meal cost. Rent and bills money is not recorded here but in "Rent & bills deposits".
+ */
 export function DepositsPage() {
   const { messId, year, month } = useApp()
   const { isManager } = useMess()
@@ -37,15 +41,16 @@ export function DepositsPage() {
 
   return (
     <Stack spacing={3}>
-      <Typography color="text.secondary">
-        Meal deposits this month: <b>{money(data.total)}</b>
-      </Typography>
+      <Alert severity="info" icon={false} sx={{ borderLeft: 4, borderColor: 'primary.main' }}>
+        <b>Meal account only.</b> Money given for food (bazar). Meal deposits this month: <b>{money(data.total)}</b>. Rent and
+        bills money goes to <b>Rent &amp; bills deposits</b>.
+      </Alert>
 
       {isManager && (
         <Card variant="outlined">
           <CardContent>
             <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
-              Record money received
+              Record a meal deposit
             </Typography>
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
               <TextField select size="small" label="Member" value={form.memberId} onChange={(e) => setForm({ ...form, memberId: e.target.value })} sx={{ minWidth: 180 }}>
@@ -80,7 +85,7 @@ export function DepositsPage() {
       <Card variant="outlined">
         <CardContent>
           <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-            By member
+            Meal deposits by member
           </Typography>
           <Table size="small">
             <TableHead>
@@ -129,7 +134,7 @@ export function DepositsPage() {
             {shown.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5} sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
-                  No deposits this month.
+                  No meal deposits this month.
                 </TableCell>
               </TableRow>
             )}

@@ -1,7 +1,10 @@
+import HomeWorkOutlinedIcon from '@mui/icons-material/HomeWorkOutlined'
+import LogoutIcon from '@mui/icons-material/Logout'
 import {
-  AppBar, Avatar, Box, Button, Drawer, List, ListItemButton, ListItemIcon, ListItemText, Toolbar, Typography,
+  AppBar, Avatar, Box, Button, Divider, Drawer, List, ListItemButton, ListItemIcon, ListItemText, ListSubheader, Toolbar,
+  Typography,
 } from '@mui/material'
-import { useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { profileApi } from '../api/endpoints'
 import { useApp } from '../auth/AppContext'
 import { useLoad } from '../useLoad'
@@ -29,6 +32,8 @@ export interface PageSection {
   label: string
   icon: ReactNode
   content: ReactNode
+  /** Sidebar heading this section is listed under, e.g. "Meal account". Sections of one group sit together. */
+  group?: string
 }
 
 /**
@@ -74,31 +79,41 @@ export function ScrollSpyLayout({ sections }: { sections: PageSection[] }) {
   return (
     <Box sx={{ display: 'flex' }}>
       <AppBar position="fixed" sx={{ zIndex: (theme) => theme.zIndex.drawer + 1, background: 'linear-gradient(90deg, #1d6fd8 0%, #0ea5e9 100%)' }}>
-        <Toolbar sx={{ gap: 2 }}>
-          <Typography variant="h6" sx={{ fontWeight: 700 }}>
+        <Toolbar sx={{ gap: { xs: 1.5, md: 3 }, px: { xs: 2, md: 3 } }}>
+          {/* Left: app name, then the open mess, with clear space between them. */}
+          <Typography variant="h6" sx={{ fontWeight: 800, letterSpacing: 0.3, width: { md: DRAWER_WIDTH - 24 }, flexShrink: 0 }}>
             MessMate
           </Typography>
-          <Typography variant="body1" noWrap sx={{ flexGrow: 1, opacity: 0.9 }}>
-            {mess?.name}
-          </Typography>
-          <MonthPicker />
+          {mess && (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flexGrow: 1 }}>
+              <HomeWorkOutlinedIcon fontSize="small" sx={{ opacity: 0.85 }} />
+              <Typography variant="subtitle1" noWrap sx={{ fontWeight: 600 }}>
+                {mess.name}
+              </Typography>
+            </Box>
+          )}
+          {/* Right: month, who is signed in, sign out. */}
+          <Box sx={{ bgcolor: 'rgba(255,255,255,0.16)', borderRadius: 99, px: 0.5 }}>
+            <MonthPicker />
+          </Box>
+          <Divider orientation="vertical" flexItem sx={{ borderColor: 'rgba(255,255,255,0.35)', my: 1.5, display: { xs: 'none', sm: 'block' } }} />
           {/* Whose account this is and their role, so nobody mixes up accounts. */}
           {profile && (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }} aria-label={`Signed in as ${profile.fullName}, ${role}`}>
-              <Avatar sx={{ width: 36, height: 36, fontSize: 15, fontWeight: 700, bgcolor: ROLE_COLORS[role], border: '2px solid rgba(255,255,255,0.8)' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }} aria-label={`Signed in as ${profile.fullName}, ${role}`}>
+              <Avatar sx={{ width: 38, height: 38, fontSize: 15, fontWeight: 700, bgcolor: ROLE_COLORS[role], border: '2px solid rgba(255,255,255,0.9)' }}>
                 {initials(profile.fullName)}
               </Avatar>
-              <Box sx={{ lineHeight: 1.1, display: { xs: 'none', sm: 'block' } }}>
-                <Typography variant="body2" noWrap sx={{ fontWeight: 700, maxWidth: 180 }}>
+              <Box sx={{ display: { xs: 'none', sm: 'flex' }, flexDirection: 'column', lineHeight: 1.15 }}>
+                <Typography variant="body2" noWrap sx={{ fontWeight: 700, maxWidth: 180, lineHeight: 1.2 }}>
                   {profile.fullName}
                 </Typography>
-                <Typography variant="caption" sx={{ opacity: 0.85 }}>
+                <Typography variant="caption" sx={{ opacity: 0.85, lineHeight: 1.2 }}>
                   {role}
                 </Typography>
               </Box>
             </Box>
           )}
-          <Button color="inherit" onClick={signOut}>
+          <Button color="inherit" variant="outlined" size="small" startIcon={<LogoutIcon />} onClick={signOut} sx={{ borderColor: 'rgba(255,255,255,0.5)', flexShrink: 0 }}>
             Sign out
           </Button>
         </Toolbar>
@@ -109,22 +124,30 @@ export function ScrollSpyLayout({ sections }: { sections: PageSection[] }) {
       >
         <Toolbar />
         <List component="nav" aria-label="Sections">
-          {sections.map((section) => (
-            <ListItemButton
-              key={section.id}
-              selected={active === section.id}
-              aria-current={active === section.id ? 'location' : undefined}
-              onClick={() => goTo(section.id)}
-              sx={{
-                borderLeft: 3,
-                borderColor: active === section.id ? 'primary.main' : 'transparent',
-                '&.Mui-selected .MuiListItemText-primary': { fontWeight: 700, color: 'primary.main' },
-                '&.Mui-selected .MuiListItemIcon-root': { color: 'primary.main' },
-              }}
-            >
-              <ListItemIcon sx={{ minWidth: 40 }}>{section.icon}</ListItemIcon>
-              <ListItemText primary={section.label} />
-            </ListItemButton>
+          {sections.map((section, i) => (
+            <Fragment key={section.id}>
+              {section.group && section.group !== sections[i - 1]?.group && (
+                <ListSubheader disableSticky sx={{ lineHeight: 1, pt: 2, pb: 1, fontSize: 11, fontWeight: 700, letterSpacing: 0.8, textTransform: 'uppercase', color: 'text.secondary' }}>
+                  {section.group}
+                </ListSubheader>
+              )}
+              <ListItemButton
+                selected={active === section.id}
+                aria-current={active === section.id ? 'location' : undefined}
+                onClick={() => goTo(section.id)}
+                sx={{
+                  py: 0.75,
+                  pl: section.group ? 3 : 2,
+                  borderLeft: 3,
+                  borderColor: active === section.id ? 'primary.main' : 'transparent',
+                  '&.Mui-selected .MuiListItemText-primary': { fontWeight: 700, color: 'primary.main' },
+                  '&.Mui-selected .MuiListItemIcon-root': { color: 'primary.main' },
+                }}
+              >
+                <ListItemIcon sx={{ minWidth: 36 }}>{section.icon}</ListItemIcon>
+                <ListItemText primary={section.label} />
+              </ListItemButton>
+            </Fragment>
           ))}
         </List>
       </Drawer>

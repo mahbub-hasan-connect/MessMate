@@ -1,7 +1,6 @@
 import AddIcon from '@mui/icons-material/Add'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import DeleteIcon from '@mui/icons-material/Delete'
-import PaymentsIcon from '@mui/icons-material/Payments'
 import {
   Alert, Box, Button, Card, CardContent, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel,
   IconButton, LinearProgress, MenuItem, Radio, RadioGroup, Stack, Table, TableBody, TableCell, TableHead, TableRow,
@@ -25,7 +24,6 @@ export function BillsSection() {
   const { data, error, reload: reloadMonth } = useLoad(() => billApi.month(messId!, year, month), [messId, year, month])
   const { data: rows, reload: reloadRows } = useLoad(() => billApi.members(messId!, year, month), [messId, year, month])
   const [adding, setAdding] = useState(false)
-  const [paying, setPaying] = useState<MemberBillsRow | null>(null)
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   const reload = async () => {
@@ -114,10 +112,9 @@ export function BillsSection() {
                       </TableCell>
                     ))}
                     <TableCell align="right">Total</TableCell>
-                    <TableCell align="right">Paid</TableCell>
+                    <TableCell align="right">Deposited</TableCell>
                     <TableCell align="right">Due</TableCell>
                     <TableCell>Status</TableCell>
-                    <TableCell />
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -139,27 +136,6 @@ export function BillsSection() {
                       <TableCell>
                         <PaymentStatusChip status={row.status} />
                       </TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        {row.due > 0 && (
-                          <>
-                            <Button
-                              size="small"
-                              color="success"
-                              onClick={() =>
-                                act(
-                                  () => billApi.pay(messId!, { memberId: row.memberId, year, month, amount: null, date: todayIso(), note: null }),
-                                  `${row.fullName} marked as paid (${money(row.due)}).`,
-                                )
-                              }
-                            >
-                              Mark paid
-                            </Button>
-                            <IconButton size="small" title="Record a part payment" aria-label={`Part payment from ${row.fullName}`} onClick={() => setPaying(row)}>
-                              <PaymentsIcon fontSize="small" />
-                            </IconButton>
-                          </>
-                        )}
-                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -167,7 +143,7 @@ export function BillsSection() {
             </Box>
           )}
           <Typography variant="caption" color="text.secondary">
-            * custom amount. Everyone else splits the rest of that bill equally.
+            * custom amount. Everyone else splits the rest of that bill equally. Record money received in Rent & bills deposits.
           </Typography>
         </CardContent>
       </Card>
@@ -222,51 +198,9 @@ export function BillsSection() {
             )}
           </CardContent>
         </Card>
-        <Card variant="outlined" sx={{ flex: 2, width: '100%' }}>
-          <CardContent>
-            <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
-              Payments received
-            </Typography>
-            {data.payments.length === 0 ? (
-              <Typography color="text.secondary">No payments yet.</Typography>
-            ) : (
-              <Table size="small">
-                <TableBody>
-                  {data.payments.map((p) => (
-                    <TableRow key={p.paymentId}>
-                      <TableCell>{p.date}</TableCell>
-                      <TableCell>{p.fullName}</TableCell>
-                      <TableCell align="right">{money(p.amount)}</TableCell>
-                      <TableCell align="right">
-                        <IconButton
-                          size="small"
-                          aria-label={`Undo payment of ${p.fullName}`}
-                          onClick={() => window.confirm('Remove this payment?') && act(() => billApi.removePayment(messId!, p.paymentId), 'Payment removed.')}
-                        >
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
       </Stack>
 
       {adding && <AddBillDialog onClose={() => setAdding(false)} onSaved={async () => { setAdding(false); await reload() }} />}
-      {paying && (
-        <PartPaymentDialog
-          row={paying}
-          onClose={() => setPaying(null)}
-          onSave={async (amount, note) => {
-            await billApi.pay(messId!, { memberId: paying.memberId, year, month, amount, date: todayIso(), note: note || null })
-            setPaying(null)
-            await reload()
-          }}
-        />
-      )}
     </Stack>
   )
 }
@@ -366,43 +300,6 @@ function AddBillDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
         <Button onClick={onClose}>Cancel</Button>
         <Button variant="contained" disabled={total <= 0} onClick={save}>
           Save bill
-        </Button>
-      </DialogActions>
-    </Dialog>
-  )
-}
-
-function PartPaymentDialog(props: { row: MemberBillsRow; onClose: () => void; onSave: (amount: number, note: string) => Promise<void> }) {
-  const [amount, setAmount] = useState('')
-  const [note, setNote] = useState('')
-  const [error, setError] = useState<string | null>(null)
-
-  const save = async () => {
-    setError(null)
-    try {
-      await props.onSave(Number(amount), note)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save the payment.')
-    }
-  }
-
-  return (
-    <Dialog open onClose={props.onClose}>
-      <DialogTitle>Payment from {props.row.fullName}</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ pt: 1 }}>
-          <Typography variant="body2" color="text.secondary">
-            Due: {money(props.row.due)}
-          </Typography>
-          <TextField size="small" type="number" label="Amount (৳)" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
-          <TextField size="small" label="Note (bKash, cash…)" value={note} onChange={(e) => setNote(e.target.value)} />
-          {error && <Alert severity="error">{error}</Alert>}
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={props.onClose}>Cancel</Button>
-        <Button variant="contained" disabled={!(Number(amount) > 0)} onClick={save}>
-          Save payment
         </Button>
       </DialogActions>
     </Dialog>
