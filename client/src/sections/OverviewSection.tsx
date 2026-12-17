@@ -51,7 +51,7 @@ export function OverviewSection() {
     { label: 'Meal rate', value: money(d.mealRate), hint: d.status === 'Closed' ? 'Final' : 'Running estimate' },
     { label: 'Total meals', value: d.totalMeals, hint: d.mealsToday !== null ? `${d.mealsToday} today` : undefined },
     { label: 'Total expense', value: money(d.totalBazar), hint: 'Approved bazar' },
-    { label: 'Total deposit', value: money(d.totalDeposits), hint: 'Meal deposits' },
+    { label: 'Total meal deposit', value: money(d.totalDeposits), hint: 'Money for food only' },
     { label: 'Net balance', value: money(d.cashInHand), hint: 'Deposit − expense (cash in hand)', color: balanceColor(d.cashInHand) },
   ]
 

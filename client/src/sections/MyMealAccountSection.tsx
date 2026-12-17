@@ -62,7 +62,7 @@ export function MyMealAccountSection() {
             </Table>
           )}
           <Typography variant="caption" color="text.secondary">
-            Meal deposits pay for food only. Rent and bills deposits are in My rent &amp; bills.
+            Meal deposits pay for food (bazar) only.
           </Typography>
         </CardContent>
       </Card>

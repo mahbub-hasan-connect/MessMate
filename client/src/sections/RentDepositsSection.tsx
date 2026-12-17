@@ -43,8 +43,7 @@ export function RentDepositsSection() {
     <Stack spacing={3}>
       <Alert severity="info" icon={false} sx={{ borderLeft: 4, borderColor: 'warning.main' }}>
         <b>Rent &amp; bills account only.</b> Money given for flat rent, gas, electricity, cook and other bills of{' '}
-        {monthLabel(year, month)}. Bills this month: <b>{money(data.total)}</b> · deposited: <b>{money(paidTotal)}</b>. Meal money goes to{' '}
-        <b>Meal deposits</b>.
+        {monthLabel(year, month)}. Bills this month: <b>{money(data.total)}</b> · deposited: <b>{money(paidTotal)}</b>.
       </Alert>
 
       <Card variant="outlined">

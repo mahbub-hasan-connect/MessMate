@@ -42,8 +42,7 @@ export function DepositsPage() {
   return (
     <Stack spacing={3}>
       <Alert severity="info" icon={false} sx={{ borderLeft: 4, borderColor: 'primary.main' }}>
-        <b>Meal account only.</b> Money given for food (bazar). Meal deposits this month: <b>{money(data.total)}</b>. Rent and
-        bills money goes to <b>Rent &amp; bills deposits</b>.
+        <b>Meal account only.</b> Money given for food (bazar). Meal deposits this month: <b>{money(data.total)}</b>.
       </Alert>
 
       {isManager && (

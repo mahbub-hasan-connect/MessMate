@@ -1,8 +1,11 @@
+import AccountCircleIcon from '@mui/icons-material/AccountCircle'
 import HomeWorkOutlinedIcon from '@mui/icons-material/HomeWorkOutlined'
 import LogoutIcon from '@mui/icons-material/Logout'
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong'
+import RestaurantIcon from '@mui/icons-material/Restaurant'
 import {
-  AppBar, Avatar, Box, Button, Divider, Drawer, List, ListItemButton, ListItemIcon, ListItemText, ListSubheader, Toolbar,
-  Typography,
+  AppBar, Avatar, Box, Button, ButtonBase, Divider, Drawer, List, ListItemButton, ListItemIcon, ListItemText, ListSubheader,
+  Menu, MenuItem, Toolbar, Typography,
 } from '@mui/material'
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { profileApi } from '../api/endpoints'
@@ -36,15 +39,65 @@ export interface PageSection {
   group?: string
 }
 
+/** The three separate pages: the meal account, the rent & bills account, and my profile (plus members for the manager). */
+export type AccountView = 'meal' | 'rent' | 'profile'
+
+export type AccountViews = Record<AccountView, PageSection[]>
+
+const VIEW_KEY = 'messmate.view'
+
+const savedView = (): AccountView => {
+  const value = sessionStorage.getItem(VIEW_KEY)
+  return value === 'rent' || value === 'profile' ? value : 'meal'
+}
+
 /**
- * One long page with every section stacked. The left sidebar lists the sections and highlights
- * the one being read while scrolling; clicking a name scrolls to it.
+ * The signed-in app. Two buttons in the top bar switch between the meal account and the rent &
+ * bills account, which work like separate pages: the sidebar and the page show only that
+ * account's sections. My profile opens from the avatar menu. Within a page, every section is
+ * stacked; the sidebar highlights the one being read while scrolling, and a click scrolls to it.
  */
-export function ScrollSpyLayout({ sections }: { sections: PageSection[] }) {
+export function ScrollSpyLayout({ views }: { views: AccountViews }) {
   const { signOut } = useApp()
   const { mess, isManager, isCoHost } = useMess()
   const { data: profile } = useLoad(() => profileApi.get(), [])
+  const [view, setView] = useState<AccountView>(savedView)
+  const sections = views[view]
   const [active, setActive] = useState(sections[0]?.id)
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
+
+  const openView = (next: AccountView) => {
+    setMenuAnchor(null)
+    sessionStorage.setItem(VIEW_KEY, next)
+    setView(next)
+    setActive(views[next][0]?.id)
+    window.scrollTo({ top: 0 })
+  }
+
+  const accountButton = (value: 'meal' | 'rent', label: string, short: string, icon: ReactNode) => (
+    <Button
+      onClick={() => openView(value)}
+      startIcon={icon}
+      aria-pressed={view === value}
+      sx={{
+        borderRadius: 99,
+        px: 2,
+        textTransform: 'none',
+        fontWeight: 700,
+        whiteSpace: 'nowrap',
+        color: view === value ? 'primary.main' : 'common.white',
+        bgcolor: view === value ? 'common.white' : 'transparent',
+        '&:hover': { bgcolor: view === value ? 'common.white' : 'rgba(255,255,255,0.15)' },
+      }}
+    >
+      <Box component="span" sx={{ display: { xs: 'none', md: 'inline' } }}>
+        {label}
+      </Box>
+      <Box component="span" sx={{ display: { xs: 'inline', md: 'none' } }}>
+        {short}
+      </Box>
+    </Button>
+  )
   const role = isManager ? 'Manager' : isCoHost ? 'Co-host' : 'Member'
 
   useEffect(() => {
@@ -85,25 +138,36 @@ export function ScrollSpyLayout({ sections }: { sections: PageSection[] }) {
             MessMate
           </Typography>
           {mess && (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flexGrow: 1 }}>
+            <Box sx={{ display: { xs: 'none', lg: 'flex' }, alignItems: 'center', gap: 1, minWidth: 0 }}>
               <HomeWorkOutlinedIcon fontSize="small" sx={{ opacity: 0.85 }} />
-              <Typography variant="subtitle1" noWrap sx={{ fontWeight: 600 }}>
+              <Typography variant="subtitle1" noWrap sx={{ fontWeight: 600, maxWidth: 200 }}>
                 {mess.name}
               </Typography>
             </Box>
           )}
+          {/* The two accounts, like two separate pages. */}
+          <Box sx={{ display: 'flex', gap: 0.5, p: 0.5, borderRadius: 99, bgcolor: 'rgba(255,255,255,0.14)' }} role="group" aria-label="Account">
+            {accountButton('meal', 'Meal account', 'Meal', <RestaurantIcon fontSize="small" />)}
+            {accountButton('rent', 'Rent & bills account', 'Rent & bills', <ReceiptLongIcon fontSize="small" />)}
+          </Box>
+          <Box sx={{ flexGrow: 1 }} />
           {/* Right: month, who is signed in, sign out. */}
           <Box sx={{ bgcolor: 'rgba(255,255,255,0.16)', borderRadius: 99, px: 0.5 }}>
             <MonthPicker />
           </Box>
-          <Divider orientation="vertical" flexItem sx={{ borderColor: 'rgba(255,255,255,0.35)', my: 1.5, display: { xs: 'none', sm: 'block' } }} />
+          <Divider orientation="vertical" flexItem sx={{ borderColor: 'rgba(255,255,255,0.35)', my: 1.5, display: { xs: 'none', lg: 'block' } }} />
           {/* Whose account this is and their role, so nobody mixes up accounts. */}
           {profile && (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }} aria-label={`Signed in as ${profile.fullName}, ${role}`}>
+            <ButtonBase
+              onClick={(e) => setMenuAnchor(e.currentTarget)}
+              aria-label={`Signed in as ${profile.fullName}, ${role}. Open account menu`}
+              aria-haspopup="menu"
+              sx={{ display: 'flex', alignItems: 'center', gap: 1.25, borderRadius: 2, px: 0.5, py: 0.25, textAlign: 'left' }}
+            >
               <Avatar sx={{ width: 38, height: 38, fontSize: 15, fontWeight: 700, bgcolor: ROLE_COLORS[role], border: '2px solid rgba(255,255,255,0.9)' }}>
                 {initials(profile.fullName)}
               </Avatar>
-              <Box sx={{ display: { xs: 'none', sm: 'flex' }, flexDirection: 'column', lineHeight: 1.15 }}>
+              <Box sx={{ display: { xs: 'none', lg: 'flex' }, flexDirection: 'column', lineHeight: 1.15 }}>
                 <Typography variant="body2" noWrap sx={{ fontWeight: 700, maxWidth: 180, lineHeight: 1.2 }}>
                   {profile.fullName}
                 </Typography>
@@ -111,11 +175,27 @@ export function ScrollSpyLayout({ sections }: { sections: PageSection[] }) {
                   {role}
                 </Typography>
               </Box>
-            </Box>
+            </ButtonBase>
           )}
-          <Button color="inherit" variant="outlined" size="small" startIcon={<LogoutIcon />} onClick={signOut} sx={{ borderColor: 'rgba(255,255,255,0.5)', flexShrink: 0 }}>
-            Sign out
-          </Button>
+          <Menu anchorEl={menuAnchor} open={menuAnchor !== null} onClose={() => setMenuAnchor(null)}>
+            <MenuItem onClick={() => openView('profile')}>
+              <ListItemIcon>
+                <AccountCircleIcon fontSize="small" />
+              </ListItemIcon>
+              {isManager ? 'My profile & members' : 'My profile'}
+            </MenuItem>
+            <MenuItem
+              onClick={() => {
+                sessionStorage.removeItem(VIEW_KEY)
+                signOut()
+              }}
+            >
+              <ListItemIcon>
+                <LogoutIcon fontSize="small" />
+              </ListItemIcon>
+              Sign out
+            </MenuItem>
+          </Menu>
         </Toolbar>
       </AppBar>
       <Drawer
@@ -123,7 +203,10 @@ export function ScrollSpyLayout({ sections }: { sections: PageSection[] }) {
         sx={{ width: DRAWER_WIDTH, flexShrink: 0, '& .MuiDrawer-paper': { width: DRAWER_WIDTH, boxSizing: 'border-box' } }}
       >
         <Toolbar />
-        <List component="nav" aria-label="Sections">
+        <Typography variant="overline" sx={{ px: 2, pt: 2, color: 'text.secondary', fontWeight: 700 }}>
+          {view === 'meal' ? 'Meal account' : view === 'rent' ? 'Rent & bills account' : 'Profile'}
+        </Typography>
+        <List component="nav" aria-label="Sections" sx={{ pt: 0 }}>
           {sections.map((section, i) => (
             <Fragment key={section.id}>
               {section.group && section.group !== sections[i - 1]?.group && (
@@ -151,7 +234,7 @@ export function ScrollSpyLayout({ sections }: { sections: PageSection[] }) {
           ))}
         </List>
       </Drawer>
-      <Box component="main" sx={{ flexGrow: 1, p: 3, minWidth: 0 }}>
+      <Box component="main" key={view} sx={{ flexGrow: 1, p: 3, minWidth: 0 }}>
         <Toolbar />
         {sections.map((section, i) => (
           <Box
