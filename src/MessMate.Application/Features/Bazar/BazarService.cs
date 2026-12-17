@@ -15,9 +15,10 @@ namespace MessMate.Application.Features.Bazar;
 /// <list type="bullet">
 /// <item>Any active member records their own bazar (today or earlier, in an open month).</item>
 /// <item>The buyer may edit or delete their entry until the Manager approves it.</item>
-/// <item>The Manager — or a member with an active <b>Bazar</b> permission — may record for others
-/// and edit or delete any entry in an open month (FR-PERM-02).</item>
-/// <item>Only the Manager approves or rejects (the mess's agreed rule). An edit by anyone else
+/// <item>The Manager, a co-host, or a member with an active <b>Bazar</b> permission may record for
+/// others and edit or delete any entry in an open month (FR-PERM-02).</item>
+/// <item>Only the Manager approves or rejects (the mess's agreed rule), so nobody approves their own
+/// spending — co-hosts included. An edit by anyone else
 /// sends the entry back to Pending, so nothing changes after approval without the Manager seeing it.</item>
 /// </list>
 /// Every change is written to the audit log in the same save (FR-SYS-01).
@@ -48,7 +49,7 @@ public sealed class BazarService(
         if (buyer.Id != caller.Id && !await HasEditRightsAsync(caller, cancellationToken))
         {
             throw new ForbiddenAccessException(
-                "Only the Manager, or a member with Bazar edit permission, can record bazar for someone else.");
+                "Only the Manager, a co-host, or a member with Bazar edit permission can record bazar for someone else.");
         }
 
         EnsureValidDate(buyer, request.Date);
@@ -214,7 +215,7 @@ public sealed class BazarService(
         {
             throw new ForbiddenAccessException(entry.BuyerMemberId == caller.Id
                 ? "This bazar is already approved. Ask the Manager to change it, or request Bazar edit permission."
-                : "Only the buyer, the Manager, or a member with Bazar edit permission can change this bazar.");
+                : "Only the buyer, the Manager, a co-host, or a member with Bazar edit permission can change this bazar.");
         }
 
         return (mess, caller, entry, await LoadMonthAsync(entry, cancellationToken));
@@ -222,6 +223,7 @@ public sealed class BazarService(
 
     private async Task<bool> HasEditRightsAsync(MessMember caller, CancellationToken cancellationToken) =>
         caller.Role == MemberRole.Manager
+        || caller.IsCoHost
         || await permissionRepository.HasActivePermissionAsync(
             caller.MessId, caller.Id, PermissionArea.Bazar, NowUtc, cancellationToken);
 

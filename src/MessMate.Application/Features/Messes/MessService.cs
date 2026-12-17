@@ -203,6 +203,28 @@ public sealed class MessService(
         return new MembershipResponse(member.Id, mess.Id, member.Status);
     }
 
+    /// <summary>
+    /// Makes a member a co-host, who may enter bazar and every member's meals but nothing else,
+    /// or takes the role back (Manager only). Several members can be co-hosts.
+    /// </summary>
+    public async Task<MemberResponse> SetCoHostAsync(
+        Guid userId,
+        Guid messId,
+        Guid memberId,
+        SetCoHostRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var mess = await messRepository.GetRequiredAsync(messId, cancellationToken);
+        MessAccess.RequireManager(mess, userId);
+
+        mess.SetCoHost(memberId, request.IsCoHost);
+        await messRepository.SaveChangesAsync(cancellationToken);
+
+        var member = mess.GetMember(memberId);
+        var name = (await profileRepository.GetNamesAsync([member.UserId], cancellationToken))[member.UserId];
+        return new MemberResponse(member.Id, name, member.Role, member.IsCoHost, member.RoomNumber, member.JoinedAtUtc);
+    }
+
     /// <summary>Replaces the join code, so an old shared code stops working (Manager only).</summary>
     public async Task<MessDetailsResponse> RegenerateJoinCodeAsync(
         Guid userId,
@@ -266,6 +288,7 @@ public sealed class MessService(
                 m.Id,
                 profiles.TryGetValue(m.UserId, out var profile) ? profile.FullName : "(profile not submitted)",
                 m.Role,
+                m.IsCoHost,
                 m.RoomNumber,
                 m.JoinedAtUtc))
             .ToList();
@@ -297,5 +320,6 @@ public sealed class MessService(
         RulesResponse.From(mess.CurrentRules),
         mess.CurrentRules is null || me.HasAccepted(mess.CurrentRules),
         me.Role,
+        me.IsCoHost,
         me.Id);
 }

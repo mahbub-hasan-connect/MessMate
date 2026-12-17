@@ -77,6 +77,15 @@ public sealed class MessesController(MessService messService) : ControllerBase
         CancellationToken cancellationToken) =>
         Ok(await messService.GetMembersAsync(User.GetUserId(), messId, cancellationToken));
 
+    /// <summary>Makes a member a co-host (bazar and meals only) or a plain member again (Manager only).</summary>
+    [HttpPut("{messId:guid}/members/{memberId:guid}/co-host")]
+    public async Task<ActionResult<MemberResponse>> SetCoHost(
+        Guid messId,
+        Guid memberId,
+        SetCoHostRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(await messService.SetCoHostAsync(User.GetUserId(), messId, memberId, request, cancellationToken));
+
     /// <summary>Removes a member from the mess; their history is kept (Manager only).</summary>
     [HttpPost("{messId:guid}/members/{memberId:guid}/remove")]
     public async Task<ActionResult<MembershipResponse>> RemoveMember(

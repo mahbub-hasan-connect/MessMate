@@ -45,6 +45,12 @@ public sealed class MessMember : BaseEntity
     /// </summary>
     public decimal MonthlyRent { get; private set; }
 
+    /// <summary>
+    /// A co-host helps the Manager with the daily work: they may enter bazar and change every
+    /// member's meal counts, and nothing else (no deposits, bills, members or private data).
+    /// </summary>
+    public bool IsCoHost { get; private set; }
+
     /// <summary>Room or seat label, for example "3B".</summary>
     public string? RoomNumber { get; private set; }
 
@@ -195,6 +201,7 @@ public sealed class MessMember : BaseEntity
 
         Status = MembershipStatus.Left;
         LeftAtUtc = nowUtc;
+        IsCoHost = false;
     }
 
     /// <summary>Sets this member's monthly rent (FR-FIN-05).</summary>
@@ -210,7 +217,14 @@ public sealed class MessMember : BaseEntity
     }
 
     /// <summary>Gives this member the Manager role. Called only by <see cref="Mess.TransferManagerRole"/>.</summary>
-    internal void PromoteToManager() => Role = MemberRole.Manager;
+    internal void PromoteToManager()
+    {
+        Role = MemberRole.Manager;
+        IsCoHost = false; // The Manager already has every right.
+    }
+
+    /// <summary>Makes this member a co-host or a plain member again. Called only by <see cref="Mess.SetCoHost"/>.</summary>
+    internal void SetCoHost(bool isCoHost) => IsCoHost = isCoHost;
 
     /// <summary>Removes the Manager role. Called only by <see cref="Mess.TransferManagerRole"/>.</summary>
     internal void DemoteToMember() => Role = MemberRole.Member;

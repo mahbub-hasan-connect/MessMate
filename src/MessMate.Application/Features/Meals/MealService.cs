@@ -17,7 +17,7 @@ namespace MessMate.Application.Features.Meals;
 /// Who may change a day's meals:
 /// <list type="bullet">
 /// <item>Any active member — their <b>own</b> meals, for days whose cut-off has not passed (FR-MEAL-03/04).</item>
-/// <item>The Manager — anyone's meals, any day of an open month (FR-MEAL-05).</item>
+/// <item>The Manager and co-hosts — anyone's meals, any day of an open month (FR-MEAL-05).</item>
 /// <item>A member holding an active <b>Meals</b> edit permission — same as the Manager (FR-PERM-03).</item>
 /// </list>
 /// Every actual change is written to the audit log in the same save (FR-SYS-01).
@@ -315,7 +315,8 @@ public sealed class MealService(
             return;
         }
 
-        if (caller.Role == MemberRole.Manager)
+        // The Manager and co-hosts keep the meal board up to date for everyone.
+        if (caller.Role == MemberRole.Manager || caller.IsCoHost)
         {
             return;
         }
@@ -329,7 +330,7 @@ public sealed class MealService(
         throw new ForbiddenAccessException(isOwnMeals
             ? $"The deadline to change meals for {from:dd MMM} was {mess.MealChangeDeadline(from):dd MMM, h:mm tt}. " +
               "Ask the Manager to change it, or request Meals edit permission."
-            : "Only the Manager, or a member with Meals edit permission, can change another member's meals.");
+            : "Only the Manager, a co-host, or a member with Meals edit permission can change another member's meals.");
     }
 
     /// <summary>Loads every month the range touches, opening any that do not exist yet.</summary>

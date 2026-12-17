@@ -233,6 +233,26 @@ public sealed class Mess : BaseEntity
         newManager.PromoteToManager();
     }
 
+    /// <summary>
+    /// Makes an active member a co-host (bazar and meals only) or takes it back. The Manager can
+    /// name any number of co-hosts.
+    /// </summary>
+    public void SetCoHost(Guid memberId, bool isCoHost)
+    {
+        var member = GetMember(memberId);
+        if (member.Role == MemberRole.Manager)
+        {
+            throw new DomainException("The Manager already has every right and cannot be a co-host.");
+        }
+
+        if (isCoHost && !member.IsActive)
+        {
+            throw new DomainException("Only an active member can be a co-host.");
+        }
+
+        member.SetCoHost(isCoHost);
+    }
+
     /// <summary>Finds a membership of this mess by id.</summary>
     /// <exception cref="DomainException">When the member does not belong to this mess.</exception>
     public MessMember GetMember(Guid memberId)

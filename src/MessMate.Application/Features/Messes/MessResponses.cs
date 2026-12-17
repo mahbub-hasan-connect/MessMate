@@ -38,6 +38,7 @@ public sealed record MessDetailsResponse(
     RulesResponse? CurrentRules,
     bool HasAcceptedCurrentRules,
     MemberRole MyRole,
+    bool IsCoHost,
     Guid MyMemberId);
 
 /// <summary>What an applicant sees after entering a join code, before applying.</summary>
@@ -51,5 +52,6 @@ public sealed record MemberResponse(
     Guid MemberId,
     string FullName,
     MemberRole Role,
+    bool IsCoHost,
     string? RoomNumber,
     DateTime? JoinedAtUtc);

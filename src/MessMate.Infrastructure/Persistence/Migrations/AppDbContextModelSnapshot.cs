@@ -17,7 +17,7 @@ namespace MessMate.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.16")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -538,6 +538,9 @@ namespace MessMate.Infrastructure.Persistence.Migrations
                     b.Property<string>("DecisionNote")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsCoHost")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime?>("JoinedAtUtc")
                         .HasColumnType("datetime2");
