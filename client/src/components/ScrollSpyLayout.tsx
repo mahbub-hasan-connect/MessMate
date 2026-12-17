@@ -13,7 +13,7 @@ const DRAWER_WIDTH = 230
 const SPY_LINE = 0.35
 
 /** Avatar colour per role, so the role is clear at a glance. */
-const ROLE_COLORS = { Manager: '#f59e0b', 'Co-host': '#8b5cf6', Member: '#0ea5e9' } as const
+const ROLE_COLORS = { Manager: '#f59e0b', 'Co-host': '#8b5cf6', Member: '#10b981' } as const
 
 /** "Md. Mahbub Hasan" → "MH": first letters of the first and last name. */
 function initials(name: string) {
@@ -73,7 +73,7 @@ export function ScrollSpyLayout({ sections }: { sections: PageSection[] }) {
 
   return (
     <Box sx={{ display: 'flex' }}>
-      <AppBar position="fixed" sx={{ zIndex: (theme) => theme.zIndex.drawer + 1 }}>
+      <AppBar position="fixed" sx={{ zIndex: (theme) => theme.zIndex.drawer + 1, background: 'linear-gradient(90deg, #1d6fd8 0%, #0ea5e9 100%)' }}>
         <Toolbar sx={{ gap: 2 }}>
           <Typography variant="h6" sx={{ fontWeight: 700 }}>
             MessMate

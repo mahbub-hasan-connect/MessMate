@@ -4,9 +4,10 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { AppProvider } from './auth/AppContext'
+import { BRAND_BLUE } from './brand'
 
 const theme = createTheme({
-  palette: { primary: { main: '#00695c' }, background: { default: '#f6f8f7' } },
+  palette: { primary: { main: BRAND_BLUE }, background: { default: '#f4f8fc' } },
   shape: { borderRadius: 10 },
 })
 

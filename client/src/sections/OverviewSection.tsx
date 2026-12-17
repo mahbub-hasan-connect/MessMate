@@ -14,7 +14,7 @@ import { useMess } from '../useMess'
 const balanceColor = (value: number) => (value < 0 ? 'error.main' : 'success.main')
 
 /** Eight clearly different slice colours (the pie shows at most 7 items + "Others", which is grey). */
-const ITEM_COLORS = ['#00897b', '#f4a300', '#e8544e', '#3f7fd6', '#8e5cc2', '#5aa832', '#d96fa6', '#9e9e9e']
+const ITEM_COLORS = ['#1d6fd8', '#f4a300', '#e8544e', '#00897b', '#8e5cc2', '#5aa832', '#d96fa6', '#9e9e9e']
 
 /**
  * The mess's shared meal account for the month: the five headline numbers, spending charts and
