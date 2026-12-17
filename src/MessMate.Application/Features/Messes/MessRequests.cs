@@ -14,19 +14,15 @@ public sealed record CreateMessRequest([Required] string Name);
 /// <param name="Content">The full rules text.</param>
 public sealed record PublishRulesRequest([Required] string Content);
 
-/// <summary>Apply to join a mess using its join code (FR-REG-04, FR-REG-05).</summary>
+/// <summary>Join a mess using its join code (FR-REG-04, FR-REG-05).</summary>
 /// <param name="JoinCode">The 8-character code shared by the Manager.</param>
 /// <param name="AcceptedRulesVersion">
-/// The rules version the applicant read and accepted (from the join preview).
+/// The rules version the person read and accepted (from the join preview).
 /// Leave empty only if the mess has not published any rules yet.
 /// </param>
-public sealed record ApplyToJoinRequest(
+public sealed record JoinMessRequest(
     [Required] string JoinCode,
     int? AcceptedRulesVersion);
-
-/// <summary>The Manager's decision on an application.</summary>
-/// <param name="Note">Optional when approving; required when rejecting (the reason).</param>
-public sealed record MembershipDecisionRequest(string? Note);
 
 /// <summary>The Manager-controlled mess settings (all are sent together).</summary>
 /// <param name="MealCutoffTime">Latest local time to change the next day's meals, e.g. "22:00:00".</param>

@@ -170,6 +170,18 @@ public sealed class MessMember : BaseEntity
         JoinedAtUtc = nowUtc;
     }
 
+    /// <summary>
+    /// Makes a fresh applicant Active at once (Pending → Active). Used when a person joins with
+    /// the mess's join code: the code is the Manager's invitation, so no separate review is needed.
+    /// </summary>
+    internal void ActivateOnJoin(DateTime nowUtc)
+    {
+        EnsureStatus(MembershipStatus.Pending, "Only a new applicant can join directly.");
+
+        Status = MembershipStatus.Active;
+        JoinedAtUtc = nowUtc;
+    }
+
     /// <summary>The member moves out (Active → Left). Their history is kept.</summary>
     public void MarkAsLeft(DateTime nowUtc)
     {

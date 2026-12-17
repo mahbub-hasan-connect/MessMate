@@ -1,4 +1,3 @@
-using MessMate.Application.Features.Profiles;
 using MessMate.Domain.Entities;
 using MessMate.Domain.Enums;
 
@@ -26,6 +25,7 @@ public sealed record MessSummaryResponse(
 /// Full details of a mess, as seen by one of its active members.
 /// <c>JoinCode</c> is filled in for the Manager only (so members cannot invite people); null for others.
 /// <c>MyMemberId</c> is the caller's own membership id in this mess.
+/// <c>HasAcceptedCurrentRules</c> is false after the Manager changed the rules, until the caller accepts them.
 /// </summary>
 public sealed record MessDetailsResponse(
     Guid MessId,
@@ -36,25 +36,15 @@ public sealed record MessDetailsResponse(
     decimal LowBalanceThreshold,
     int AutoMealsPerDay,
     RulesResponse? CurrentRules,
+    bool HasAcceptedCurrentRules,
     MemberRole MyRole,
     Guid MyMemberId);
 
 /// <summary>What an applicant sees after entering a join code, before applying.</summary>
 public sealed record JoinPreviewResponse(Guid MessId, string Name, RulesResponse? CurrentRules);
 
-/// <summary>The result of applying to join a mess.</summary>
+/// <summary>The result of joining (or leaving) a mess.</summary>
 public sealed record MembershipResponse(Guid MemberId, Guid MessId, MembershipStatus Status);
-
-/// <summary>
-/// An application as seen by the Manager, including the applicant's profile.
-/// <c>Profile</c> is null only if the applicant's profile was somehow removed.
-/// </summary>
-public sealed record ApplicationResponse(
-    Guid MemberId,
-    Guid UserId,
-    MembershipStatus Status,
-    DateTime AppliedAtUtc,
-    ProfileResponse? Profile);
 
 /// <summary>An active member as seen by other members of the same mess (no private data).</summary>
 public sealed record MemberResponse(

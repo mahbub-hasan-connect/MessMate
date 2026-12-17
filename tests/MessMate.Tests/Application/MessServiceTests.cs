@@ -24,17 +24,22 @@ public sealed class MessServiceTests
         _service = new MessService(_messes, _profiles, TimeProvider.System);
     }
 
-    /// <summary>Creates a mess with rules v1 and returns its id and join code.</summary>
+    /// <summary>Creates a mess (it starts with the default rules, version 1) and returns its id and join code.</summary>
     private async Task<(Guid MessId, string JoinCode)> CreateMessWithRulesAsync()
     {
         var mess = await _service.CreateAsync(_managerId, new CreateMessRequest("Green View Mess"));
-        await _service.PublishRulesAsync(_managerId, mess.MessId, new PublishRulesRequest("No guests after 10pm."));
         return (mess.MessId, mess.JoinCode!);
     }
 
     private Task SubmitProfileAsync(Guid userId, string name) =>
         new ProfileService(_profiles).SubmitAsync(userId, new SubmitProfileRequest(
             name, "+8801711111111", "Dhaka", "Guardian", "+8801722222222", "Emergency", "+8801733333333", "BUET"));
+
+    private async Task<Guid> JoinAsAliceAsync(string joinCode)
+    {
+        await SubmitProfileAsync(_applicantId, "Alice");
+        return (await _service.JoinAsync(_applicantId, new JoinMessRequest(joinCode, 1))).MemberId;
+    }
 
     [Fact]
     public async Task CreateAsync_CreatorBecomesManager_AndSeesJoinCode()
@@ -43,6 +48,15 @@ public sealed class MessServiceTests
 
         Assert.Equal(MemberRole.Manager, mess.MyRole);
         Assert.NotNull(mess.JoinCode);
+    }
+
+    [Fact]
+    public async Task CreateAsync_StartsWithTheDefaultResidentRules()
+    {
+        var mess = await _service.CreateAsync(_managerId, new CreateMessRequest("Green View Mess"));
+
+        Assert.Equal(1, mess.CurrentRules?.Version);
+        Assert.Equal(DefaultMessRules.Content, mess.CurrentRules?.Content);
     }
 
     [Fact]
@@ -71,76 +85,86 @@ public sealed class MessServiceTests
     }
 
     [Fact]
-    public async Task ApplyAsync_WithoutProfile_Throws()
+    public async Task JoinAsync_WithoutProfile_Throws()
     {
         var (_, joinCode) = await CreateMessWithRulesAsync();
 
         await Assert.ThrowsAsync<DomainException>(
-            () => _service.ApplyAsync(_applicantId, new ApplyToJoinRequest(joinCode, 1)));
+            () => _service.JoinAsync(_applicantId, new JoinMessRequest(joinCode, 1)));
     }
 
     [Fact]
-    public async Task ApplyAsync_WithOutdatedRulesVersion_Throws()
+    public async Task JoinAsync_WithoutAcceptingTheCurrentRules_Throws()
     {
         var (_, joinCode) = await CreateMessWithRulesAsync();
         await SubmitProfileAsync(_applicantId, "Alice");
 
         await Assert.ThrowsAsync<DomainException>(
-            () => _service.ApplyAsync(_applicantId, new ApplyToJoinRequest(joinCode, 99)));
+            () => _service.JoinAsync(_applicantId, new JoinMessRequest(joinCode, null)));
+        await Assert.ThrowsAsync<DomainException>(
+            () => _service.JoinAsync(_applicantId, new JoinMessRequest(joinCode, 99)));
     }
 
     [Fact]
-    public async Task FullFlow_ApplyApproveActivate_MakesApplicantAnActiveMember()
+    public async Task JoinAsync_MakesThePersonAnActiveMemberAtOnce()
     {
         var (messId, joinCode) = await CreateMessWithRulesAsync();
-        await SubmitProfileAsync(_applicantId, "Alice");
 
-        var application = await _service.ApplyAsync(_applicantId, new ApplyToJoinRequest(joinCode, 1));
-        Assert.Equal(MembershipStatus.Pending, application.Status);
-
-        var applications = await _service.GetApplicationsAsync(_managerId, messId);
-        Assert.Equal("Alice", Assert.Single(applications).Profile?.FullName);
-
-        await _service.ApproveAsync(_managerId, messId, application.MemberId, new MembershipDecisionRequest("Welcome"));
-        var activated = await _service.ActivateAsync(_managerId, messId, application.MemberId);
-        Assert.Equal(MembershipStatus.Active, activated.Status);
+        await JoinAsAliceAsync(joinCode);
 
         var members = await _service.GetMembersAsync(_applicantId, messId);
         Assert.Equal(2, members.Count);
         Assert.Equal(MemberRole.Manager, members[0].Role);
+        Assert.Equal("Alice", members[1].FullName);
+        Assert.NotNull(members[1].JoinedAtUtc);
     }
 
     [Fact]
-    public async Task ApproveAsync_ByNonManager_IsForbidden()
+    public async Task ChangedRules_MustBeAcceptedAgain_ByExistingMembers()
     {
         var (messId, joinCode) = await CreateMessWithRulesAsync();
-        await SubmitProfileAsync(_applicantId, "Alice");
-        var application = await _service.ApplyAsync(_applicantId, new ApplyToJoinRequest(joinCode, 1));
+        await JoinAsAliceAsync(joinCode);
+        Assert.True((await _service.GetDetailsAsync(_applicantId, messId)).HasAcceptedCurrentRules);
+
+        await _service.PublishRulesAsync(_managerId, messId, new PublishRulesRequest("No guests after 10pm."));
+        Assert.False((await _service.GetDetailsAsync(_applicantId, messId)).HasAcceptedCurrentRules);
+
+        var details = await _service.AcceptCurrentRulesAsync(_applicantId, messId);
+        Assert.True(details.HasAcceptedCurrentRules);
+        Assert.Equal(2, details.CurrentRules?.Version);
+    }
+
+    [Fact]
+    public async Task RemoveMember_ByManager_MarksThemLeft_ButMembersCannotRemove()
+    {
+        var (messId, joinCode) = await CreateMessWithRulesAsync();
+        var aliceMemberId = await JoinAsAliceAsync(joinCode);
+        var managerMemberId = (await _service.GetDetailsAsync(_managerId, messId)).MyMemberId;
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(
-            () => _service.ApproveAsync(_applicantId, messId, application.MemberId, new MembershipDecisionRequest(null)));
+            () => _service.RemoveMemberAsync(_applicantId, messId, managerMemberId));
+
+        var removed = await _service.RemoveMemberAsync(_managerId, messId, aliceMemberId);
+
+        Assert.Equal(MembershipStatus.Left, removed.Status);
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => _service.GetDetailsAsync(_applicantId, messId));
     }
 
     [Fact]
-    public async Task RejectAsync_WithoutReason_Throws_AndLeavesApplicationPending()
+    public async Task RegenerateJoinCode_OldCodeStopsWorking()
     {
-        var (messId, joinCode) = await CreateMessWithRulesAsync();
-        await SubmitProfileAsync(_applicantId, "Alice");
-        var application = await _service.ApplyAsync(_applicantId, new ApplyToJoinRequest(joinCode, 1));
+        var (messId, oldCode) = await CreateMessWithRulesAsync();
 
-        await Assert.ThrowsAsync<DomainException>(
-            () => _service.RejectAsync(_managerId, messId, application.MemberId, new MembershipDecisionRequest(null)));
+        var details = await _service.RegenerateJoinCodeAsync(_managerId, messId);
 
-        var mine = await _service.GetMyMessesAsync(_applicantId);
-        Assert.Equal(MembershipStatus.Pending, Assert.Single(mine).MyStatus);
+        Assert.NotEqual(oldCode, details.JoinCode);
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.PreviewByJoinCodeAsync(oldCode));
     }
 
     [Fact]
-    public async Task GetDetailsAsync_PendingApplicant_IsForbidden()
+    public async Task GetDetailsAsync_Outsider_IsForbidden()
     {
-        var (messId, joinCode) = await CreateMessWithRulesAsync();
-        await SubmitProfileAsync(_applicantId, "Alice");
-        await _service.ApplyAsync(_applicantId, new ApplyToJoinRequest(joinCode, 1));
+        var (messId, _) = await CreateMessWithRulesAsync();
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(() => _service.GetDetailsAsync(_applicantId, messId));
     }
@@ -149,10 +173,7 @@ public sealed class MessServiceTests
     public async Task GetDetailsAsync_RegularMember_DoesNotSeeJoinCode()
     {
         var (messId, joinCode) = await CreateMessWithRulesAsync();
-        await SubmitProfileAsync(_applicantId, "Alice");
-        var application = await _service.ApplyAsync(_applicantId, new ApplyToJoinRequest(joinCode, 1));
-        await _service.ApproveAsync(_managerId, messId, application.MemberId, new MembershipDecisionRequest(null));
-        await _service.ActivateAsync(_managerId, messId, application.MemberId);
+        await JoinAsAliceAsync(joinCode);
 
         var details = await _service.GetDetailsAsync(_applicantId, messId);
 

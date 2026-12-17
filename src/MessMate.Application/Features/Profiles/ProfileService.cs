@@ -23,15 +23,7 @@ public sealed class ProfileService(IMemberProfileRepository repository)
         SubmitProfileRequest request,
         CancellationToken cancellationToken = default)
     {
-        var details = new MemberProfileDetails(
-            request.FullName,
-            request.Phone,
-            request.HomeAddress,
-            request.GuardianName,
-            request.GuardianPhone,
-            request.EmergencyContactName,
-            request.EmergencyContactPhone,
-            request.Institution);
+        var details = ToDetails(request);
 
         var profile = await repository.FindByUserIdAsync(userId, cancellationToken);
         if (profile is null)
@@ -47,6 +39,24 @@ public sealed class ProfileService(IMemberProfileRepository repository)
         await repository.SaveChangesAsync(cancellationToken);
 
         return ProfileResponse.From(profile);
+    }
+
+    /// <summary>Checks every profile field without saving anything (used before creating an account).</summary>
+    /// <exception cref="MessMate.Domain.Common.DomainException">When a field is missing or invalid.</exception>
+    public static void Validate(SubmitProfileRequest request) => MemberProfile.Create(Guid.Empty, ToDetails(request));
+
+    internal static MemberProfileDetails ToDetails(SubmitProfileRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new MemberProfileDetails(
+            request.FullName,
+            request.Phone,
+            request.HomeAddress,
+            request.GuardianName,
+            request.GuardianPhone,
+            request.EmergencyContactName,
+            request.EmergencyContactPhone,
+            request.Institution);
     }
 
     /// <summary>Looks up the user's profile, or null if they have not submitted one yet.</summary>

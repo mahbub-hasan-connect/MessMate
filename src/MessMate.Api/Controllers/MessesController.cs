@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace MessMate.Api.Controllers;
 
 /// <summary>
-/// Creating a mess, its rules, and the join → review → move-in flow (FR-REG-04 to FR-REG-09).
+/// Creating a mess, its rules, joining with a join code and managing members (FR-REG-04 to FR-REG-09).
 /// Thin by design: every permission and business rule lives in <see cref="MessService"/> and the Domain.
 /// </summary>
 /// <param name="messService">The use-case service this controller delegates to.</param>
@@ -53,19 +53,22 @@ public sealed class MessesController(MessService messService) : ControllerBase
     public async Task<ActionResult<JoinPreviewResponse>> PreviewJoin(string joinCode, CancellationToken cancellationToken) =>
         Ok(await messService.PreviewByJoinCodeAsync(joinCode, cancellationToken));
 
-    /// <summary>Applies to join a mess. Submit your profile first and accept the current rules version.</summary>
+    /// <summary>Joins a mess with its join code; you become an active member at once. Accept the current rules version.</summary>
     [HttpPost("join")]
-    public async Task<ActionResult<MembershipResponse>> Apply(
-        ApplyToJoinRequest request,
+    public async Task<ActionResult<MembershipResponse>> Join(
+        JoinMessRequest request,
         CancellationToken cancellationToken) =>
-        Ok(await messService.ApplyAsync(User.GetUserId(), request, cancellationToken));
+        Ok(await messService.JoinAsync(User.GetUserId(), request, cancellationToken));
 
-    /// <summary>Pending and approved applications with applicant profiles (Manager only).</summary>
-    [HttpGet("{messId:guid}/applications")]
-    public async Task<ActionResult<IReadOnlyList<ApplicationResponse>>> GetApplications(
-        Guid messId,
-        CancellationToken cancellationToken) =>
-        Ok(await messService.GetApplicationsAsync(User.GetUserId(), messId, cancellationToken));
+    /// <summary>Accepts the mess's current rules version (after the Manager changed them).</summary>
+    [HttpPost("{messId:guid}/rules/accept")]
+    public async Task<ActionResult<MessDetailsResponse>> AcceptRules(Guid messId, CancellationToken cancellationToken) =>
+        Ok(await messService.AcceptCurrentRulesAsync(User.GetUserId(), messId, cancellationToken));
+
+    /// <summary>Replaces the join code so the old one stops working (Manager only).</summary>
+    [HttpPost("{messId:guid}/join-code")]
+    public async Task<ActionResult<MessDetailsResponse>> RegenerateJoinCode(Guid messId, CancellationToken cancellationToken) =>
+        Ok(await messService.RegenerateJoinCodeAsync(User.GetUserId(), messId, cancellationToken));
 
     /// <summary>Active members of the mess (no private data). Any active member can view this.</summary>
     [HttpGet("{messId:guid}/members")]
@@ -74,31 +77,13 @@ public sealed class MessesController(MessService messService) : ControllerBase
         CancellationToken cancellationToken) =>
         Ok(await messService.GetMembersAsync(User.GetUserId(), messId, cancellationToken));
 
-    /// <summary>Approves a pending application (Manager only). The note is optional.</summary>
-    [HttpPost("{messId:guid}/members/{memberId:guid}/approve")]
-    public async Task<ActionResult<MembershipResponse>> Approve(
-        Guid messId,
-        Guid memberId,
-        MembershipDecisionRequest request,
-        CancellationToken cancellationToken) =>
-        Ok(await messService.ApproveAsync(User.GetUserId(), messId, memberId, request, cancellationToken));
-
-    /// <summary>Rejects a pending application (Manager only). The note (reason) is required.</summary>
-    [HttpPost("{messId:guid}/members/{memberId:guid}/reject")]
-    public async Task<ActionResult<MembershipResponse>> Reject(
-        Guid messId,
-        Guid memberId,
-        MembershipDecisionRequest request,
-        CancellationToken cancellationToken) =>
-        Ok(await messService.RejectAsync(User.GetUserId(), messId, memberId, request, cancellationToken));
-
-    /// <summary>Confirms an approved member has moved in; they become Active (Manager only).</summary>
-    [HttpPost("{messId:guid}/members/{memberId:guid}/activate")]
-    public async Task<ActionResult<MembershipResponse>> Activate(
+    /// <summary>Removes a member from the mess; their history is kept (Manager only).</summary>
+    [HttpPost("{messId:guid}/members/{memberId:guid}/remove")]
+    public async Task<ActionResult<MembershipResponse>> RemoveMember(
         Guid messId,
         Guid memberId,
         CancellationToken cancellationToken) =>
-        Ok(await messService.ActivateAsync(User.GetUserId(), messId, memberId, cancellationToken));
+        Ok(await messService.RemoveMemberAsync(User.GetUserId(), messId, memberId, cancellationToken));
 
     /// <summary>Sets a member's monthly room rent (Manager only).</summary>
     [HttpPut("{messId:guid}/members/{memberId:guid}/rent")]

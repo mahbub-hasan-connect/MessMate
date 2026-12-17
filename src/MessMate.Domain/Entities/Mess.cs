@@ -188,6 +188,20 @@ public sealed class Mess : BaseEntity
     }
 
     /// <summary>
+    /// Joins the mess with its join code: the person becomes an Active member immediately,
+    /// after accepting the current rules (the join code is the Manager's invitation).
+    /// </summary>
+    /// <param name="userId">The person joining.</param>
+    /// <param name="acceptedRulesVersion">The rules version they ticked as accepted.</param>
+    /// <param name="nowUtc">The current time (UTC); becomes their join date.</param>
+    public MessMember JoinWithCode(Guid userId, int? acceptedRulesVersion, DateTime nowUtc)
+    {
+        var member = ApplyToJoin(userId, acceptedRulesVersion, nowUtc);
+        member.ActivateOnJoin(nowUtc);
+        return member;
+    }
+
+    /// <summary>
     /// Records that an existing member accepted the current rules version after it changed.
     /// </summary>
     public void AcceptCurrentRules(Guid memberId, DateTime nowUtc)

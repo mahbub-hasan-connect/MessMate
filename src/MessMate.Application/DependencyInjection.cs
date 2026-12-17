@@ -1,4 +1,5 @@
 using MessMate.Application.Features.Audit;
+using MessMate.Application.Features.Auth;
 using MessMate.Application.Features.Bazar;
 using MessMate.Application.Features.Bills;
 using MessMate.Application.Features.Dashboard;
@@ -34,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<BillService>();
         services.AddScoped<SettlementService>();
         services.AddScoped<DashboardService>();
+        services.AddScoped<SignUpService>();
 
         // More use-case services are added here as later days add features
         // (membership, meals, bazar, ...).

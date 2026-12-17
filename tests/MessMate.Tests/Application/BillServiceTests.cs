@@ -52,9 +52,7 @@ public sealed class BillServiceTests
         var mess = await _messService.CreateAsync(_managerId, new CreateMessRequest("Green View Mess"));
         _messId = mess.MessId;
 
-        var application = await _messService.ApplyAsync(_aliceId, new ApplyToJoinRequest(mess.JoinCode!, null));
-        await _messService.ApproveAsync(_managerId, _messId, application.MemberId, new MembershipDecisionRequest(null));
-        await _messService.ActivateAsync(_managerId, _messId, application.MemberId);
+        var application = await _messService.JoinAsync(_aliceId, new JoinMessRequest(mess.JoinCode!, 1));
         _aliceMemberId = application.MemberId;
     }
 
@@ -138,9 +136,7 @@ public sealed class BillServiceTests
         await new ProfileService(_profiles).SubmitAsync(bobId, new SubmitProfileRequest(
             "Bob", "+8801711111111", "Dhaka", "Guardian", "+8801722222222", "Emergency", "+8801733333333", null));
         var mess = await _messService.GetDetailsAsync(_managerId, _messId);
-        var application = await _messService.ApplyAsync(bobId, new ApplyToJoinRequest(mess.JoinCode!, null));
-        await _messService.ApproveAsync(_managerId, _messId, application.MemberId, new MembershipDecisionRequest(null));
-        await _messService.ActivateAsync(_managerId, _messId, application.MemberId);
+        var application = await _messService.JoinAsync(bobId, new JoinMessRequest(mess.JoinCode!, 1));
         return (bobId, application.MemberId);
     }
 

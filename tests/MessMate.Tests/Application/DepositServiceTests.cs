@@ -47,9 +47,7 @@ public sealed class DepositServiceTests
         var mess = await _messService.CreateAsync(_managerId, new CreateMessRequest("Green View Mess"));
         _messId = mess.MessId;
 
-        var application = await _messService.ApplyAsync(_aliceId, new ApplyToJoinRequest(mess.JoinCode!, null));
-        await _messService.ApproveAsync(_managerId, _messId, application.MemberId, new MembershipDecisionRequest(null));
-        await _messService.ActivateAsync(_managerId, _messId, application.MemberId);
+        var application = await _messService.JoinAsync(_aliceId, new JoinMessRequest(mess.JoinCode!, 1));
         _aliceMemberId = application.MemberId;
     }
 

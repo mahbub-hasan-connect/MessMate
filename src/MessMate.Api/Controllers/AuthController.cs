@@ -9,12 +9,22 @@ namespace MessMate.Api.Controllers;
 /// <summary>Registration and login. Issues the JWT every other endpoint requires.</summary>
 /// <param name="userManager">Identity's account manager (create, find, check password, lockout).</param>
 /// <param name="jwtTokenGenerator">Issues the bearer token returned to the client.</param>
+/// <param name="signUpService">One-step sign-up (account, profile and mess).</param>
 [ApiController]
 [Route("api/auth")]
 public sealed class AuthController(
     UserManager<ApplicationUser> userManager,
-    IJwtTokenGenerator jwtTokenGenerator) : ControllerBase
+    IJwtTokenGenerator jwtTokenGenerator,
+    SignUpService signUpService) : ControllerBase
 {
+    /// <summary>
+    /// Signs up in one step: login, profile and a new or joined mess. The response has the
+    /// token and the mess id, so the app opens the dashboard straight away.
+    /// </summary>
+    [HttpPost("signup")]
+    public async Task<ActionResult<SignUpResponse>> SignUp(SignUpRequest request, CancellationToken cancellationToken) =>
+        Ok(await signUpService.SignUpAsync(request, cancellationToken));
+
     /// <summary>Creates a new login account (FR-REG-01).</summary>
     [HttpPost("register")]
     public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request)

@@ -66,6 +66,7 @@ public static class DependencyInjection
         // ---- JWT issuing ---------------------------------------------------------------
         services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.AddScoped<IUserAccountService, UserAccountService>();
 
         // ---- Repositories ----------------------------------------------------------------
         services.AddScoped<IMemberProfileRepository, MemberProfileRepository>();

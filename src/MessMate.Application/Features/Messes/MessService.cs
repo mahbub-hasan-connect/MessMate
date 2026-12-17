@@ -1,7 +1,6 @@
 using MessMate.Application.Common;
 using MessMate.Application.Common.Exceptions;
 using MessMate.Application.Common.Interfaces;
-using MessMate.Application.Features.Profiles;
 using MessMate.Domain.Common;
 using MessMate.Domain.Entities;
 using MessMate.Domain.Enums;
@@ -10,7 +9,7 @@ namespace MessMate.Application.Features.Messes;
 
 /// <summary>
 /// Use cases for creating a mess and managing who belongs to it:
-/// create, publish rules, preview by join code, apply, review applications, list members.
+/// create, publish rules, preview by join code, join, remove members, list members.
 /// </summary>
 /// <remarks>
 /// Split of responsibilities:
@@ -40,11 +39,19 @@ public sealed class MessService(
     {
         var mess = Mess.Create(request.Name, userId, NowUtc);
 
+        // Every mess starts with the standard resident rules (version 1); new members accept
+        // them as terms at sign-up and the Manager can publish a changed version later.
+        mess.PublishRules(DefaultMessRules.Content, NowUtc);
+
         messRepository.Add(mess);
         await messRepository.SaveChangesAsync(cancellationToken);
 
         return ToDetails(mess, mess.Manager!);
     }
+
+    /// <summary>Checks a new mess name with the same rules <see cref="Mess.Create"/> uses.</summary>
+    /// <exception cref="DomainException">When the name is empty or too long.</exception>
+    public static void ValidateNewMessName(string? name) => Mess.Create(name ?? string.Empty, Guid.Empty, DateTime.UnixEpoch);
 
     /// <summary>Every mess the caller belongs to or has applied to, with their role and status there.</summary>
     public async Task<IReadOnlyList<MessSummaryResponse>> GetMyMessesAsync(
@@ -125,99 +132,112 @@ public sealed class MessService(
     }
 
     /// <summary>
-    /// Applies to join a mess (FR-REG-04/05). The caller must have submitted their
-    /// profile first, because the Manager reviews it when deciding (FR-REG-02).
+    /// Joins a mess with its join code (FR-REG-04/05). The caller must have a profile and must
+    /// accept the current rules version; they become an Active member at once, because the join
+    /// code is the Manager's invitation. The Manager can remove a member later.
     /// </summary>
-    public async Task<MembershipResponse> ApplyAsync(
+    public async Task<MembershipResponse> JoinAsync(
         Guid userId,
-        ApplyToJoinRequest request,
+        JoinMessRequest request,
         CancellationToken cancellationToken = default)
     {
         var profile = await profileRepository.FindByUserIdAsync(userId, cancellationToken);
         if (profile is null)
         {
-            throw new DomainException("Submit your personal profile before applying to a mess.");
+            throw new DomainException("Submit your personal profile before joining a mess.");
         }
 
         var mess = await LoadByJoinCodeAsync(request.JoinCode, cancellationToken);
-        var member = mess.ApplyToJoin(userId, request.AcceptedRulesVersion, NowUtc);
+        var member = mess.JoinWithCode(userId, request.AcceptedRulesVersion, NowUtc);
 
         await messRepository.SaveChangesAsync(cancellationToken);
 
         return new MembershipResponse(member.Id, mess.Id, member.Status);
     }
 
-    // ---------------------------------------------------------------- Manager review
-
     /// <summary>
-    /// Open applications (Pending) and approved people who have not moved in yet,
-    /// with their full profiles — Manager only (FR-REG-07, FR-PRIV-02).
+    /// Checks a join code and accepted rules version without joining, so sign-up can fail
+    /// early (before an account is created) when the code is wrong or the rules changed.
     /// </summary>
-    public async Task<IReadOnlyList<ApplicationResponse>> GetApplicationsAsync(
+    public async Task EnsureCanJoinAsync(string joinCode, int? acceptedRulesVersion, CancellationToken cancellationToken = default)
+    {
+        var mess = await LoadByJoinCodeAsync(joinCode, cancellationToken);
+        if (mess.CurrentRules is { } rules && rules.Version != acceptedRulesVersion)
+        {
+            throw new DomainException("You must accept the current mess rules before joining.");
+        }
+    }
+
+    /// <summary>The caller accepts the current rules version after the Manager changed it (FR-REG-10).</summary>
+    public async Task<MessDetailsResponse> AcceptCurrentRulesAsync(
         Guid userId,
         Guid messId,
         CancellationToken cancellationToken = default)
     {
         var mess = await messRepository.GetRequiredAsync(messId, cancellationToken);
-        MessAccess.RequireManager(mess, userId);
+        var me = MessAccess.RequireActiveMember(mess, userId);
 
-        var applicants = mess.Members
-            .Where(m => m.Status is MembershipStatus.Pending or MembershipStatus.Approved)
-            .OrderBy(m => m.AppliedAtUtc)
-            .ToList();
+        mess.AcceptCurrentRules(me.Id, NowUtc);
+        await messRepository.SaveChangesAsync(cancellationToken);
 
-        var profiles = await LoadProfilesAsync(applicants, cancellationToken);
-
-        return applicants
-            .Select(m => new ApplicationResponse(
-                m.Id,
-                m.UserId,
-                m.Status,
-                m.AppliedAtUtc,
-                profiles.TryGetValue(m.UserId, out var profile) ? ProfileResponse.From(profile) : null))
-            .ToList();
+        return ToDetails(mess, me);
     }
 
-    /// <summary>Approves a pending application (Pending → Approved). Manager only.</summary>
-    public Task<MembershipResponse> ApproveAsync(
-        Guid userId,
-        Guid messId,
-        Guid memberId,
-        MembershipDecisionRequest request,
-        CancellationToken cancellationToken = default) =>
-        DecideAsync(userId, messId, memberId, member => member.Approve(userId, request.Note), cancellationToken);
-
-    /// <summary>Rejects a pending application with a reason (Pending → Rejected). Manager only.</summary>
-    public Task<MembershipResponse> RejectAsync(
-        Guid userId,
-        Guid messId,
-        Guid memberId,
-        MembershipDecisionRequest request,
-        CancellationToken cancellationToken = default) =>
-        DecideAsync(userId, messId, memberId, member => member.Reject(userId, request.Note!), cancellationToken);
-
     /// <summary>
-    /// Confirms an approved person has moved in (Approved → Active). From now on they
-    /// can use meals, bazar, chat and reports (FR-REG-09). Manager only.
+    /// Removes a member from the mess (Active → Left); their history is kept (Manager only).
+    /// Because anyone with the join code can join, this is how the Manager undoes a wrong join.
     /// </summary>
-    public Task<MembershipResponse> ActivateAsync(
+    public async Task<MembershipResponse> RemoveMemberAsync(
         Guid userId,
         Guid messId,
         Guid memberId,
-        CancellationToken cancellationToken = default) =>
-        DecideAsync(userId, messId, memberId, member => member.Activate(NowUtc), cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        var mess = await messRepository.GetRequiredAsync(messId, cancellationToken);
+        MessAccess.RequireManager(mess, userId);
+
+        var member = mess.GetMember(memberId);
+        member.MarkAsLeft(NowUtc);
+
+        await messRepository.SaveChangesAsync(cancellationToken);
+        return new MembershipResponse(member.Id, mess.Id, member.Status);
+    }
+
+    /// <summary>Replaces the join code, so an old shared code stops working (Manager only).</summary>
+    public async Task<MessDetailsResponse> RegenerateJoinCodeAsync(
+        Guid userId,
+        Guid messId,
+        CancellationToken cancellationToken = default)
+    {
+        var mess = await messRepository.GetRequiredAsync(messId, cancellationToken);
+        var manager = MessAccess.RequireManager(mess, userId);
+
+        mess.RegenerateJoinCode();
+        await messRepository.SaveChangesAsync(cancellationToken);
+
+        return ToDetails(mess, manager);
+    }
 
     /// <summary>
     /// Sets a member's fixed monthly room rent (Manager only). Rent is kept apart from
     /// the shared meal cost, so it never changes the meal rate.
     /// </summary>
-    public Task<MembershipResponse> SetRentAsync(
+    public async Task<MembershipResponse> SetRentAsync(
         Guid userId,
         Guid messId,
         Guid memberId,
         SetRentRequest request,
-        CancellationToken cancellationToken = default) =>
-        DecideAsync(userId, messId, memberId, member => member.SetMonthlyRent(request.MonthlyRent), cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        var mess = await messRepository.GetRequiredAsync(messId, cancellationToken);
+        MessAccess.RequireManager(mess, userId);
+
+        var member = mess.GetMember(memberId);
+        member.SetMonthlyRent(request.MonthlyRent);
+
+        await messRepository.SaveChangesAsync(cancellationToken);
+        return new MembershipResponse(member.Id, mess.Id, member.Status);
+    }
 
     // ---------------------------------------------------------------- Members
 
@@ -253,25 +273,6 @@ public sealed class MessService(
 
     // ---------------------------------------------------------------- Helpers
 
-    /// <summary>Shared flow for approve / reject / activate: load, check Manager, apply, save.</summary>
-    private async Task<MembershipResponse> DecideAsync(
-        Guid userId,
-        Guid messId,
-        Guid memberId,
-        Action<MessMember> decision,
-        CancellationToken cancellationToken)
-    {
-        var mess = await messRepository.GetRequiredAsync(messId, cancellationToken);
-        MessAccess.RequireManager(mess, userId);
-
-        var member = mess.GetMember(memberId);
-        decision(member);
-
-        await messRepository.SaveChangesAsync(cancellationToken);
-
-        return new MembershipResponse(member.Id, mess.Id, member.Status);
-    }
-
     private async Task<Mess> LoadByJoinCodeAsync(string joinCode, CancellationToken cancellationToken) =>
         await messRepository.FindByJoinCodeAsync(joinCode.Trim().ToUpperInvariant(), cancellationToken)
         ?? throw new NotFoundException("No mess uses this join code. Check the code with your Manager.");
@@ -294,6 +295,7 @@ public sealed class MessService(
         mess.LowBalanceThreshold,
         mess.AutoMealsPerDay,
         RulesResponse.From(mess.CurrentRules),
+        mess.CurrentRules is null || me.HasAccepted(mess.CurrentRules),
         me.Role,
         me.Id);
 }

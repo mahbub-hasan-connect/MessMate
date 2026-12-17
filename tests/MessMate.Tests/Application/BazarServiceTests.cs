@@ -61,9 +61,7 @@ public sealed class BazarServiceTests
 
         foreach (var userId in new[] { _aliceId, _bobId })
         {
-            var application = await _messService.ApplyAsync(userId, new ApplyToJoinRequest(mess.JoinCode!, null));
-            await _messService.ApproveAsync(_managerId, _messId, application.MemberId, new MembershipDecisionRequest(null));
-            await _messService.ActivateAsync(_managerId, _messId, application.MemberId);
+            var application = await _messService.JoinAsync(userId, new JoinMessRequest(mess.JoinCode!, 1));
             if (userId == _aliceId)
             {
                 _aliceMemberId = application.MemberId;
