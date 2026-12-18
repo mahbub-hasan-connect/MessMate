@@ -17,8 +17,8 @@ const INPUT_SX = { '& .MuiOutlinedInput-root': { borderRadius: 3, bgcolor: '#f5f
 
 /**
  * The first screen, a simple login in MessMate's own azure style: the app name and one line on the left,
- * and a glassy card on the right with email, password, Log in, "Forgotten password?" and, under
- * "New to MessMate?", an outlined "Create new account" button that opens the sign-up form.
+ * and a plain white card on the right with email, password, Log in, "Forgotten password?" (centred) and,
+ * under a line, an outlined "Create new account" button that opens the sign-up form.
  */
 export function SignInPage() {
   const { signIn } = useApp()
@@ -44,10 +44,7 @@ export function SignInPage() {
   }
 
   return (
-    <Box sx={{ minHeight: '100vh', background: BRAND_GRADIENT, display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden' }}>
-      {/* Soft azure circles behind the content. */}
-      <Box sx={{ position: 'absolute', width: 520, height: 520, borderRadius: '50%', top: -180, left: -160, background: 'radial-gradient(circle, rgba(14,165,233,0.18), transparent 70%)' }} />
-      <Box sx={{ position: 'absolute', width: 460, height: 460, borderRadius: '50%', bottom: -160, right: -120, background: 'radial-gradient(circle, rgba(29,111,216,0.16), transparent 70%)' }} />
+    <Box sx={{ minHeight: '100vh', background: BRAND_GRADIENT, display: 'flex', flexDirection: 'column' }}>
 
       <Box
         sx={{
@@ -59,7 +56,6 @@ export function SignInPage() {
           gap: { xs: 4, md: 12 },
           px: 2,
           py: { xs: 5, md: 0 },
-          position: 'relative',
         }}
       >
         <Box sx={{ maxWidth: 460, textAlign: { xs: 'center', md: 'left' } }}>
@@ -91,19 +87,12 @@ export function SignInPage() {
           <Card
             sx={{
               borderRadius: 4,
-              bgcolor: 'rgba(255, 255, 255, 0.85)',
-              backdropFilter: 'blur(8px)',
+              bgcolor: 'common.white',
               border: '1px solid rgba(29, 111, 216, 0.12)',
               boxShadow: '0 20px 50px rgba(15, 42, 74, 0.12)',
             }}
           >
             <CardContent sx={{ p: 3 }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: BRAND_INK }}>
-                Welcome back
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
-                Log in to your mess.
-              </Typography>
               <Stack component="form" spacing={2} onSubmit={submit}>
                 <TextField
                   placeholder="Email address"
@@ -140,10 +129,10 @@ export function SignInPage() {
                 >
                   Log in
                 </Button>
-                <Link component="button" type="button" underline="hover" onClick={() => setForgotOpen(true)} sx={{ alignSelf: 'flex-end', fontSize: 13, mt: '4px !important' }}>
+                <Link component="button" type="button" underline="hover" onClick={() => setForgotOpen(true)} sx={{ alignSelf: 'center', fontSize: 14 }}>
                   Forgotten password?
                 </Link>
-                <Divider sx={{ color: 'text.secondary', fontSize: 13 }}>New to MessMate?</Divider>
+                <Divider />
                 <Button
                   component={RouterLink}
                   to="/signup"
