@@ -85,6 +85,10 @@ cd src
 dotnet ef database update -p MessMate.Infrastructure -s MessMate.Api
 ```
 
+**Shortcut for steps 2–4 on Windows:** `powershell -ExecutionPolicy Bypass -File .\start.ps1` updates the
+database, then opens the API and the frontend in two windows of their own and opens the browser.
+`.\stop.ps1` stops both.
+
 **3. API** (Swagger UI at http://localhost:5161/swagger)
 
 ```powershell
