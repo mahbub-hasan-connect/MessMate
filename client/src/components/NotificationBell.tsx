@@ -1,3 +1,4 @@
+import BlockIcon from '@mui/icons-material/Block'
 import NotificationsIcon from '@mui/icons-material/Notifications'
 import PersonOutlineIcon from '@mui/icons-material/PersonOutlined'
 import ShoppingBasketOutlinedIcon from '@mui/icons-material/ShoppingBasketOutlined'
@@ -10,18 +11,31 @@ import { money, monthLabel } from '../format'
 import { useLoad } from '../useLoad'
 
 /** Where a notification leads: a page (view) of the app and the section to scroll to. */
-export type NotificationTarget = { view: 'meal' | 'members'; sectionId: string }
+export type NotificationTarget = { view: 'meal' | 'members' | 'profile'; sectionId: string }
+
+/** Whose bell it is: the manager approves; a co-host follows the bazar they help with. */
+export type BellMode = 'manager' | 'co-host'
 
 /** How often the bell asks the server again, so new requests show up without reloading the page. */
 const REFRESH_MS = 30_000
 
 /**
- * The manager's bell in the top bar: everything waiting for the manager's approval (profile changes and
- * bazar entries of the selected month), with a red count. Clicking an item opens the page where it is approved.
+ * The bell in the top bar, with a red count; clicking an item opens the page where it is handled.
+ * - Manager: everything waiting for the manager's approval (profile changes and bazar of the selected month).
+ * - Co-host: bazar of the selected month still waiting for the manager, bazar the manager rejected (with the
+ *   reason), and the co-host's own profile change while it waits. Co-hosts approve nothing.
  */
-export function NotificationBell({ onOpen }: { onOpen: (target: NotificationTarget) => void }) {
+export function NotificationBell({ mode, onOpen }: { mode: BellMode; onOpen: (target: NotificationTarget) => void }) {
   const { messId, year, month } = useApp()
-  const { data: changes, reload: reloadChanges } = useLoad(() => profileApi.pendingChanges(messId!), [messId])
+  const isManager = mode === 'manager'
+  const { data: changes, reload: reloadChanges } = useLoad(
+    async () => (isManager ? profileApi.pendingChanges(messId!) : []),
+    [messId, isManager],
+  )
+  const { data: myProfile, reload: reloadMine } = useLoad(
+    async () => (isManager ? null : profileApi.mine(messId!)),
+    [messId, isManager],
+  )
   const { data: bazar, reload: reloadBazar } = useLoad(() => bazarApi.month(messId!, year, month), [messId, year, month])
   const { data: members } = useLoad(() => messApi.members(messId!), [messId])
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
@@ -29,21 +43,26 @@ export function NotificationBell({ onOpen }: { onOpen: (target: NotificationTarg
   useEffect(() => {
     const timer = window.setInterval(() => {
       void reloadChanges()
+      void reloadMine()
       void reloadBazar()
     }, REFRESH_MS)
     const stop = onApprovalsChanged(() => {
       void reloadChanges()
+      void reloadMine()
       void reloadBazar()
     })
     return () => {
       window.clearInterval(timer)
       stop()
     }
-  }, [reloadChanges, reloadBazar])
+  }, [reloadChanges, reloadMine, reloadBazar])
 
   const nameOf = (memberId: string) => members?.find((m) => m.memberId === memberId)?.fullName ?? 'A member'
   const pendingBazar = (bazar?.entries ?? []).filter((e) => e.status === 'Pending')
-  const items = [
+  const rejectedBazar = (bazar?.entries ?? []).filter((e) => e.status === 'Rejected')
+  // The co-host's bazar list is the "Bazar entry" section; the manager's is "Bazar".
+  const bazarTarget: NotificationTarget = { view: 'meal', sectionId: isManager ? 'bazar' : 'bazar-entry' }
+  const items = isManager ? [
     ...(changes ?? []).map((c) => ({
       key: c.requestId,
       icon: <PersonOutlineIcon fontSize="small" />,
@@ -56,7 +75,31 @@ export function NotificationBell({ onOpen }: { onOpen: (target: NotificationTarg
       icon: <ShoppingBasketOutlinedIcon fontSize="small" />,
       title: `Bazar by ${e.buyerName}: ${money(e.total)}`,
       detail: `${e.date} · waiting for your approval`,
-      target: { view: 'meal', sectionId: 'bazar' } as NotificationTarget,
+      target: bazarTarget,
+    })),
+  ] : [
+    ...(myProfile?.pendingChange
+      ? [{
+          key: 'my-profile-change',
+          icon: <PersonOutlineIcon fontSize="small" />,
+          title: 'Your profile change',
+          detail: 'Waiting for the manager’s approval',
+          target: { view: 'profile', sectionId: 'my-profile' } as NotificationTarget,
+        }]
+      : []),
+    ...rejectedBazar.map((e) => ({
+      key: e.entryId,
+      icon: <BlockIcon fontSize="small" color="error" />,
+      title: `Bazar by ${e.buyerName} rejected: ${money(e.total)}`,
+      detail: `${e.date}${e.decisionNote ? ` · ${e.decisionNote}` : ''}`,
+      target: bazarTarget,
+    })),
+    ...pendingBazar.map((e) => ({
+      key: e.entryId,
+      icon: <ShoppingBasketOutlinedIcon fontSize="small" />,
+      title: `Bazar by ${e.buyerName}: ${money(e.total)}`,
+      detail: `${e.date} · waiting for the manager’s approval`,
+      target: bazarTarget,
     })),
   ]
 
@@ -69,10 +112,11 @@ export function NotificationBell({ onOpen }: { onOpen: (target: NotificationTarg
     <>
       <IconButton
         color="inherit"
-        aria-label={`Notifications: ${items.length} waiting for approval`}
+        aria-label={`Notifications: ${items.length}`}
         onClick={(e) => {
           setAnchor(e.currentTarget)
           void reloadChanges()
+          void reloadMine()
           void reloadBazar()
         }}
       >
@@ -91,7 +135,7 @@ export function NotificationBell({ onOpen }: { onOpen: (target: NotificationTarg
             Notifications
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            Waiting for your approval · bazar of {monthLabel(year, month)}
+            {isManager ? 'Waiting for your approval' : 'Bazar and your requests'} · bazar of {monthLabel(year, month)}
           </Typography>
         </Box>
         {items.length === 0 ? (

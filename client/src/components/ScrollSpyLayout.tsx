@@ -177,7 +177,7 @@ export function ScrollSpyLayout({ views }: { views: AccountViews }) {
           <Box sx={{ bgcolor: 'rgba(255,255,255,0.16)', borderRadius: 99, px: 0.5, flexShrink: 0 }}>
             <MonthPicker />
           </Box>
-          {isManager && <NotificationBell onOpen={openTarget} />}
+          {(isManager || isCoHost) && <NotificationBell mode={isManager ? 'manager' : 'co-host'} onOpen={openTarget} />}
           <Divider orientation="vertical" flexItem sx={{ borderColor: 'rgba(255,255,255,0.35)', my: 1.5, display: { xs: 'none', lg: 'block' } }} />
           {/* Whose account this is and their role, so nobody mixes up accounts. */}
           {profile && (
