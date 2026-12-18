@@ -17,9 +17,9 @@ namespace MessMate.Application.Features.Bazar;
 /// <item>The buyer may edit or delete their entry until the Manager approves it.</item>
 /// <item>The Manager, a co-host, or a member with an active <b>Bazar</b> permission may record for
 /// others and edit or delete any entry in an open month (FR-PERM-02).</item>
-/// <item>Only the Manager approves or rejects (the mess's agreed rule), so nobody approves their own
-/// spending — co-hosts included. An edit by anyone else
-/// sends the entry back to Pending, so nothing changes after approval without the Manager seeing it.</item>
+/// <item>The Manager or a co-host approves or rejects. A co-host cannot decide on bazar they bought
+/// themselves, so nobody but the Manager approves their own spending. An edit by anyone but the Manager
+/// sends the entry back to Pending, so nothing changes after approval without a fresh approval.</item>
 /// </list>
 /// Every change is written to the audit log in the same save (FR-SYS-01).
 /// </remarks>
@@ -110,11 +110,11 @@ public sealed class BazarService(
         await bazarRepository.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>Approves a pending entry so it counts in the meal rate (Manager only).</summary>
+    /// <summary>Approves a pending entry so it counts in the meal rate (Manager, or a co-host for others' bazar).</summary>
     public Task<BazarEntryResponse> ApproveAsync(Guid userId, Guid messId, Guid entryId, CancellationToken cancellationToken = default) =>
         DecideAsync(userId, messId, entryId, "BazarApproved", (entry, month) => entry.Approve(month, userId), cancellationToken);
 
-    /// <summary>Rejects a pending entry with a reason (Manager only).</summary>
+    /// <summary>Rejects a pending entry with a reason (Manager, or a co-host for others' bazar).</summary>
     public Task<BazarEntryResponse> RejectAsync(
         Guid userId,
         Guid messId,
@@ -174,7 +174,7 @@ public sealed class BazarService(
 
     // ---------------------------------------------------------------- Helpers
 
-    /// <summary>Shared Manager flow for approve / reject.</summary>
+    /// <summary>Shared approve / reject flow for the Manager and co-hosts.</summary>
     private async Task<BazarEntryResponse> DecideAsync(
         Guid userId,
         Guid messId,
@@ -184,9 +184,18 @@ public sealed class BazarService(
         CancellationToken cancellationToken)
     {
         var mess = await messRepository.GetRequiredAsync(messId, cancellationToken);
-        MessAccess.RequireManager(mess, userId);
+        var caller = MessAccess.RequireActiveMember(mess, userId);
+        if (caller.Role != MemberRole.Manager && !caller.IsCoHost)
+        {
+            throw new ForbiddenAccessException("Only the Manager or a co-host can approve or reject bazar.");
+        }
 
         var entry = await LoadEntryAsync(messId, entryId, cancellationToken);
+        if (caller.Role != MemberRole.Manager && entry.BuyerMemberId == caller.Id)
+        {
+            throw new ForbiddenAccessException("You cannot approve or reject your own bazar. The Manager or another co-host decides on it.");
+        }
+
         var month = await LoadMonthAsync(entry, cancellationToken);
 
         var before = entry.Status.ToString();

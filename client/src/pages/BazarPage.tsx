@@ -34,10 +34,16 @@ function lineForName(line: NewBazarLine, typed: string, known: ItemNameSuggestio
   }
 }
 
-/** Every bazar of the month. The manager approves; the manager and co-hosts can add bazar for anyone. */
+/**
+ * Every bazar of the month. The manager and co-hosts approve or reject (a co-host not their own bazar);
+ * the manager and co-hosts can add bazar for anyone.
+ */
 export function BazarPage() {
   const { messId, year, month } = useApp()
-  const { isManager, isCoHost } = useMess()
+  const { mess, isManager, isCoHost } = useMess()
+  const canDecide = isManager || isCoHost
+  // A co-host does not approve their own bazar; the manager or another co-host does.
+  const mayDecide = (buyerMemberId: string) => isManager || (isCoHost && buyerMemberId !== mess?.myMemberId)
   const { data, error, reload } = useLoad(() => bazarApi.month(messId!, year, month), [messId, year, month])
   const [open, setOpen] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -77,7 +83,7 @@ export function BazarPage() {
               <TableCell>Items</TableCell>
               <TableCell align="right">Total</TableCell>
               <TableCell>Status</TableCell>
-              {isManager && <TableCell />}
+              {canDecide && <TableCell />}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -97,9 +103,14 @@ export function BazarPage() {
                 <TableCell>
                   <Chip size="small" label={entry.status} color={statusColor[entry.status]} title={entry.decisionNote ?? undefined} />
                 </TableCell>
-                {isManager && (
+                {canDecide && (
                   <TableCell>
-                    {entry.status === 'Pending' && (
+                    {entry.status === 'Pending' && !mayDecide(entry.buyerMemberId) && (
+                      <Typography variant="caption" color="text.secondary">
+                        Your own bazar
+                      </Typography>
+                    )}
+                    {entry.status === 'Pending' && mayDecide(entry.buyerMemberId) && (
                       <Stack direction="row" spacing={1}>
                         <Button size="small" onClick={() => act(() => bazarApi.approve(messId!, entry.entryId))}>
                           Approve
@@ -124,7 +135,7 @@ export function BazarPage() {
               <TableRow sx={{ '& td': { fontWeight: 700, borderTop: 2, borderTopColor: 'divider', bgcolor: 'action.hover' } }}>
                 <TableCell colSpan={3}>Total bazar (approved)</TableCell>
                 <TableCell align="right">{money(data.approvedTotal)}</TableCell>
-                <TableCell colSpan={isManager ? 2 : 1} sx={{ color: 'text.secondary' }}>
+                <TableCell colSpan={canDecide ? 2 : 1} sx={{ color: 'text.secondary' }}>
                   {data.pendingTotal > 0 ? `+ ${money(data.pendingTotal)} pending` : ''}
                 </TableCell>
               </TableRow>

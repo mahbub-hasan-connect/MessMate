@@ -119,14 +119,37 @@ public sealed class CoHostTests
     }
 
     [Fact]
-    public async Task CoHost_RecordsBazarForSomeoneElse_ButCannotApproveIt()
+    public async Task CoHost_ApprovesAndRejectsSomeoneElsesBazar()
     {
         await SetUpAsync();
 
         var entry = await BazarForBobAsync(_aliceId);
-
         Assert.Equal(BazarStatus.Pending, entry.Status);
-        await Assert.ThrowsAsync<ForbiddenAccessException>(() => _bazarService.ApproveAsync(_aliceId, _messId, entry.EntryId));
+
+        var approved = await _bazarService.ApproveAsync(_aliceId, _messId, entry.EntryId);
+        Assert.Equal(BazarStatus.Approved, approved.Status);
+
+        var second = await BazarForBobAsync(_managerId);
+        var rejected = await _bazarService.RejectAsync(_aliceId, _messId, second.EntryId, new BazarDecisionRequest("Receipt missing"));
+        Assert.Equal(BazarStatus.Rejected, rejected.Status);
+        Assert.Equal("Receipt missing", rejected.DecisionNote);
+    }
+
+    [Fact]
+    public async Task CoHost_CannotDecideOnTheirOwnBazar_AndAPlainMemberCannotDecideAtAll()
+    {
+        await SetUpAsync();
+        var own = await _bazarService.CreateAsync(_aliceId, _messId, new CreateBazarRequest(
+            _aliceMemberId, Today, null, [new BazarLineRequest(null, "Rice", ItemCategory.Grocery, 5, MeasureUnit.Kg, null, 400)]));
+        var bobs = await BazarForBobAsync(_aliceId);
+
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => _bazarService.ApproveAsync(_aliceId, _messId, own.EntryId));
+        await Assert.ThrowsAsync<ForbiddenAccessException>(
+            () => _bazarService.RejectAsync(_aliceId, _messId, own.EntryId, new BazarDecisionRequest("No")));
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => _bazarService.ApproveAsync(_bobId, _messId, bobs.EntryId));
+
+        // The Manager still decides on the co-host's own bazar.
+        Assert.Equal(BazarStatus.Approved, (await _bazarService.ApproveAsync(_managerId, _messId, own.EntryId)).Status);
     }
 
     [Fact]

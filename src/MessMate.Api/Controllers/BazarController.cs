@@ -55,12 +55,12 @@ public sealed class BazarController(BazarService bazarService) : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Approves a pending entry so it counts in the meal rate (Manager only).</summary>
+    /// <summary>Approves a pending entry so it counts in the meal rate (Manager, or a co-host for others' bazar).</summary>
     [HttpPost("{entryId:guid}/approve")]
     public async Task<ActionResult<BazarEntryResponse>> Approve(Guid messId, Guid entryId, CancellationToken cancellationToken) =>
         Ok(await bazarService.ApproveAsync(User.GetUserId(), messId, entryId, cancellationToken));
 
-    /// <summary>Rejects a pending entry; the note (reason) is required (Manager only).</summary>
+    /// <summary>Rejects a pending entry; the note (reason) is required (Manager, or a co-host for others' bazar).</summary>
     [HttpPost("{entryId:guid}/reject")]
     public async Task<ActionResult<BazarEntryResponse>> Reject(
         Guid messId,

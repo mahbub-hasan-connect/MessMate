@@ -9,11 +9,12 @@ import { onApprovalsChanged } from '../approvals'
 import { useApp } from '../auth/AppContext'
 import { money, monthLabel } from '../format'
 import { useLoad } from '../useLoad'
+import { useMess } from '../useMess'
 
 /** Where a notification leads: a page (view) of the app and the section to scroll to. */
 export type NotificationTarget = { view: 'meal' | 'members' | 'profile'; sectionId: string }
 
-/** Whose bell it is: the manager approves; a co-host follows the bazar they help with. */
+/** Whose bell it is: the manager approves everything; a co-host approves bazar (not their own). */
 export type BellMode = 'manager' | 'co-host'
 
 /** How often the bell asks the server again, so new requests show up without reloading the page. */
@@ -22,12 +23,14 @@ const REFRESH_MS = 30_000
 /**
  * The bell in the top bar, with a red count; clicking an item opens the page where it is handled.
  * - Manager: everything waiting for the manager's approval (profile changes and bazar of the selected month).
- * - Co-host: bazar of the selected month still waiting for the manager, bazar the manager rejected (with the
- *   reason), and the co-host's own profile change while it waits. Co-hosts approve nothing.
+ * - Co-host: bazar of the selected month waiting for approval (others' bazar is theirs to approve; their own
+ *   waits for the manager or another co-host), rejected bazar (with the reason), and their own profile change
+ *   while it waits.
  */
 export function NotificationBell({ mode, onOpen }: { mode: BellMode; onOpen: (target: NotificationTarget) => void }) {
   const { messId, year, month } = useApp()
   const isManager = mode === 'manager'
+  const { mess } = useMess()
   const { data: changes, reload: reloadChanges } = useLoad(
     async () => (isManager ? profileApi.pendingChanges(messId!) : []),
     [messId, isManager],
@@ -98,7 +101,9 @@ export function NotificationBell({ mode, onOpen }: { mode: BellMode; onOpen: (ta
       key: e.entryId,
       icon: <ShoppingBasketOutlinedIcon fontSize="small" />,
       title: `Bazar by ${e.buyerName}: ${money(e.total)}`,
-      detail: `${e.date} · waiting for the manager’s approval`,
+      detail: e.buyerMemberId === mess?.myMemberId
+        ? `${e.date} · your bazar, waiting for the manager or another co-host`
+        : `${e.date} · waiting for your approval`,
       target: bazarTarget,
     })),
   ]
@@ -135,7 +140,7 @@ export function NotificationBell({ mode, onOpen }: { mode: BellMode; onOpen: (ta
             Notifications
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            {isManager ? 'Waiting for your approval' : 'Bazar and your requests'} · bazar of {monthLabel(year, month)}
+            {isManager ? 'Waiting for your approval' : 'Bazar to approve and your requests'} · bazar of {monthLabel(year, month)}
           </Typography>
         </Box>
         {items.length === 0 ? (
