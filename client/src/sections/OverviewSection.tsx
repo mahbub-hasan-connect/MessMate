@@ -113,11 +113,12 @@ export function OverviewSection() {
               {d.members.length > 0 && (
                 <TableRow sx={{ '& td': { fontWeight: 700, borderTop: 2, borderTopColor: 'divider', bgcolor: 'action.hover' } }}>
                   <TableCell>Total</TableCell>
-                  <TableCell align="right">{d.members.reduce((sum, m) => sum + m.meals, 0)}</TableCell>
-                  <TableCell align="right">{money(d.members.reduce((sum, m) => sum + m.deposit, 0))}</TableCell>
-                  <TableCell align="right">{money(d.members.reduce((sum, m) => sum + m.mealCost, 0))}</TableCell>
-                  <TableCell align="right" sx={{ color: balanceColor(d.members.reduce((sum, m) => sum + m.balance, 0)) }}>
-                    {money(d.members.reduce((sum, m) => sum + m.balance, 0))}
+                  {/* The mess's own totals (same as the cards above), not a sum of rounded member costs. */}
+                  <TableCell align="right">{d.totalMeals}</TableCell>
+                  <TableCell align="right">{money(d.totalDeposits)}</TableCell>
+                  <TableCell align="right">{money(d.totalBazar)}</TableCell>
+                  <TableCell align="right" sx={{ color: balanceColor(d.cashInHand) }}>
+                    {money(d.cashInHand)}
                   </TableCell>
                 </TableRow>
               )}

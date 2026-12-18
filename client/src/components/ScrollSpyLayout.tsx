@@ -14,6 +14,7 @@ import { useApp } from '../auth/AppContext'
 import { useLoad } from '../useLoad'
 import { useMess } from '../useMess'
 import { MonthPicker } from './MonthPicker'
+import { NotificationBell, type NotificationTarget } from './NotificationBell'
 
 const DRAWER_WIDTH = 230
 /** A section counts as "current" once its top passes this share of the screen height. */
@@ -82,6 +83,12 @@ export function ScrollSpyLayout({ views }: { views: AccountViews }) {
     setView(next)
     setActive(views[next]?.[0]?.id)
     window.scrollTo({ top: 0 })
+  }
+
+  // A notification opens its page, then scrolls to the place where it is approved.
+  const openTarget = ({ view: next, sectionId }: NotificationTarget) => {
+    openView(next)
+    window.setTimeout(() => document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300)
   }
 
   const accountButton = (value: AccountView, label: string, short: string, icon: ReactNode) => (
@@ -166,6 +173,7 @@ export function ScrollSpyLayout({ views }: { views: AccountViews }) {
           <Box sx={{ bgcolor: 'rgba(255,255,255,0.16)', borderRadius: 99, px: 0.5 }}>
             <MonthPicker />
           </Box>
+          {isManager && <NotificationBell onOpen={openTarget} />}
           <Divider orientation="vertical" flexItem sx={{ borderColor: 'rgba(255,255,255,0.35)', my: 1.5, display: { xs: 'none', lg: 'block' } }} />
           {/* Whose account this is and their role, so nobody mixes up accounts. */}
           {profile && (

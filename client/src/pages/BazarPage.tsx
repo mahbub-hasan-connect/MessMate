@@ -7,6 +7,7 @@ import {
 import { useState } from 'react'
 import { bazarApi, catalogApi, messApi, type NewBazarLine } from '../api/endpoints'
 import { ITEM_CATEGORIES, MEASURE_UNITS, type BazarStatus, type ItemNameSuggestion } from '../api/types'
+import { approvalsChanged } from '../approvals'
 import { useApp } from '../auth/AppContext'
 import { categoryLabel, money, todayIso } from '../format'
 import { useLoad } from '../useLoad'
@@ -45,6 +46,7 @@ export function BazarPage() {
     setActionError(null)
     try {
       await action()
+      approvalsChanged()
       await reload()
     } catch (e) {
       setActionError(e instanceof Error ? e.message : 'Failed.')

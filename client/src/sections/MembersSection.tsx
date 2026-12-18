@@ -6,6 +6,7 @@ import {
 import { useState } from 'react'
 import { messApi, profileApi } from '../api/endpoints'
 import type { Member } from '../api/types'
+import { approvalsChanged } from '../approvals'
 import { useApp } from '../auth/AppContext'
 import { ProfileView } from '../components/ProfileView'
 import { localDate } from '../format'
@@ -29,6 +30,7 @@ export function MembersSection() {
     try {
       await action()
       setMessage({ type: 'success', text: success })
+      approvalsChanged()
       await Promise.all([reload(), reloadChanges()])
     } catch (e) {
       setMessage({ type: 'error', text: e instanceof Error ? e.message : 'Failed.' })
@@ -68,7 +70,7 @@ export function MembersSection() {
       {message && <Alert severity={message.type}>{message.text}</Alert>}
 
       {changes && changes.length > 0 && (
-        <Card variant="outlined" sx={{ borderColor: 'warning.main' }}>
+        <Card id="profile-changes" variant="outlined" sx={{ borderColor: 'warning.main', scrollMarginTop: 80 }}>
           <CardContent>
             <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
               Profile changes waiting for you ({changes.length})
