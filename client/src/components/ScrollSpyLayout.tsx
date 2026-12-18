@@ -20,6 +20,9 @@ const DRAWER_WIDTH = 230
 /** A section counts as "current" once its top passes this share of the screen height. */
 const SPY_LINE = 0.35
 
+/** First word of a name, for the top bar (the full name is in the tooltip and on My profile). */
+const firstName = (fullName: string) => fullName.trim().split(/\s+/)[0] ?? fullName
+
 /** Avatar colour per role, so the role is clear at a glance. */
 const ROLE_COLORS = { Manager: '#f59e0b', 'Co-host': '#8b5cf6', Member: '#10b981' } as const
 
@@ -98,7 +101,7 @@ export function ScrollSpyLayout({ views }: { views: AccountViews }) {
       aria-pressed={view === value}
       sx={{
         borderRadius: 99,
-        px: 2,
+        px: { xs: 1.5, xl: 2 },
         textTransform: 'none',
         fontWeight: 700,
         whiteSpace: 'nowrap',
@@ -107,10 +110,11 @@ export function ScrollSpyLayout({ views }: { views: AccountViews }) {
         '&:hover': { bgcolor: view === value ? 'common.white' : 'rgba(255,255,255,0.15)' },
       }}
     >
-      <Box component="span" sx={{ display: { xs: 'none', md: 'inline' } }}>
+      {/* Full names only on wide screens, so the signed-in name always has room on the right. */}
+      <Box component="span" sx={{ display: { xs: 'none', xl: 'inline' } }}>
         {label}
       </Box>
-      <Box component="span" sx={{ display: { xs: 'inline', md: 'none' } }}>
+      <Box component="span" sx={{ display: { xs: 'inline', xl: 'none' } }}>
         {short}
       </Box>
     </Button>
@@ -149,13 +153,13 @@ export function ScrollSpyLayout({ views }: { views: AccountViews }) {
   return (
     <Box sx={{ display: 'flex' }}>
       <AppBar position="fixed" sx={{ zIndex: (theme) => theme.zIndex.drawer + 1, background: 'linear-gradient(90deg, #1d6fd8 0%, #0ea5e9 100%)' }}>
-        <Toolbar sx={{ gap: { xs: 1.5, md: 3 }, px: { xs: 2, md: 3 } }}>
+        <Toolbar sx={{ gap: { xs: 1, md: 2, xl: 3 }, px: { xs: 2, md: 3 } }}>
           {/* Left: app name, then the open mess, with clear space between them. */}
-          <Typography variant="h6" sx={{ fontWeight: 800, letterSpacing: 0.3, width: { md: DRAWER_WIDTH - 24 }, flexShrink: 0 }}>
+          <Typography variant="h6" sx={{ fontWeight: 800, letterSpacing: 0.3, width: { lg: DRAWER_WIDTH - 24 }, flexShrink: 0 }}>
             MessMate
           </Typography>
           {mess && (
-            <Box sx={{ display: { xs: 'none', lg: 'flex' }, alignItems: 'center', gap: 1, minWidth: 0 }}>
+            <Box sx={{ display: { xs: 'none', xl: 'flex' }, alignItems: 'center', gap: 1, minWidth: 0 }}>
               <HomeWorkOutlinedIcon fontSize="small" sx={{ opacity: 0.85 }} />
               <Typography variant="subtitle1" noWrap sx={{ fontWeight: 600, maxWidth: 200 }}>
                 {mess.name}
@@ -163,14 +167,14 @@ export function ScrollSpyLayout({ views }: { views: AccountViews }) {
             </Box>
           )}
           {/* The two accounts, like two separate pages. */}
-          <Box sx={{ display: 'flex', gap: 0.5, p: 0.5, borderRadius: 99, bgcolor: 'rgba(255,255,255,0.14)' }} role="group" aria-label="Account">
+          <Box sx={{ display: 'flex', gap: 0.5, p: 0.5, borderRadius: 99, bgcolor: 'rgba(255,255,255,0.14)', flexShrink: 0 }} role="group" aria-label="Account">
             {accountButton('meal', 'Meal account', 'Meal', <RestaurantIcon fontSize="small" />)}
             {accountButton('rent', 'Rent & bills account', 'Rent & bills', <ReceiptLongIcon fontSize="small" />)}
             {views.members && accountButton('members', 'Members', 'Members', <GroupIcon fontSize="small" />)}
           </Box>
           <Box sx={{ flexGrow: 1 }} />
           {/* Right: month, who is signed in, sign out. */}
-          <Box sx={{ bgcolor: 'rgba(255,255,255,0.16)', borderRadius: 99, px: 0.5 }}>
+          <Box sx={{ bgcolor: 'rgba(255,255,255,0.16)', borderRadius: 99, px: 0.5, flexShrink: 0 }}>
             <MonthPicker />
           </Box>
           {isManager && <NotificationBell onOpen={openTarget} />}
@@ -181,14 +185,14 @@ export function ScrollSpyLayout({ views }: { views: AccountViews }) {
               onClick={(e) => setMenuAnchor(e.currentTarget)}
               aria-label={`Signed in as ${profile.fullName}, ${role}. Open account menu`}
               aria-haspopup="menu"
-              sx={{ display: 'flex', alignItems: 'center', gap: 1.25, borderRadius: 2, px: 0.5, py: 0.25, textAlign: 'left' }}
+              sx={{ display: 'flex', alignItems: 'center', gap: 1.25, borderRadius: 2, px: 0.5, py: 0.25, textAlign: 'left', flexShrink: 0 }}
             >
               <Avatar sx={{ width: 38, height: 38, fontSize: 15, fontWeight: 700, bgcolor: ROLE_COLORS[role], border: '2px solid rgba(255,255,255,0.9)' }}>
                 {initials(profile.fullName)}
               </Avatar>
               <Box sx={{ display: { xs: 'none', lg: 'flex' }, flexDirection: 'column', lineHeight: 1.15 }}>
-                <Typography variant="body2" noWrap sx={{ fontWeight: 700, maxWidth: 180, lineHeight: 1.2 }}>
-                  {profile.fullName}
+                <Typography variant="body2" sx={{ fontWeight: 700, maxWidth: 220, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={profile.fullName}>
+                  {firstName(profile.fullName)}
                 </Typography>
                 <Typography variant="caption" sx={{ opacity: 0.85, lineHeight: 1.2 }}>
                   {role}
