@@ -26,8 +26,8 @@ public sealed class ProfileChangeServiceTests
         _service = new ProfileChangeService(_messes, _profiles, _clock);
     }
 
-    private static SubmitProfileRequest Profile(string name, string phone = "+8801711111111") =>
-        new(name, phone, "Dhaka", "Guardian", "+8801722222222", "Emergency", "+8801733333333", null);
+    private static SubmitProfileRequest Profile(string name, string phone = "01711111111") =>
+        new(name, phone, "Dhaka", "Guardian", "01722222222", "Emergency", "01733333333", null);
 
     private async Task SetUpAsync()
     {
@@ -43,12 +43,12 @@ public sealed class ProfileChangeServiceTests
     {
         await SetUpAsync();
 
-        var result = await _service.RequestAsync(_aliceId, _messId, Profile("Alice", "+8801799999999"));
+        var result = await _service.RequestAsync(_aliceId, _messId, Profile("Alice", "01799999999"));
 
         Assert.False(result.Applied);
-        Assert.Equal("+8801799999999", result.PendingChange!.Requested.Phone);
+        Assert.Equal("01799999999", result.PendingChange!.Requested.Phone);
         var mine = await _service.GetMineAsync(_aliceId, _messId);
-        Assert.Equal("+8801711111111", mine.Profile!.Phone);
+        Assert.Equal("01711111111", mine.Profile!.Phone);
         Assert.NotNull(mine.PendingChange);
     }
 
@@ -57,7 +57,7 @@ public sealed class ProfileChangeServiceTests
     {
         await SetUpAsync();
 
-        await _service.RequestAsync(_aliceId, _messId, Profile("Alice", "+8801799999999"));
+        await _service.RequestAsync(_aliceId, _messId, Profile("Alice", "01799999999"));
         await _service.RequestAsync(_aliceId, _messId, Profile("Alice Rahman"));
 
         var pending = Assert.Single(await _service.ListPendingAsync(_managerId, _messId));

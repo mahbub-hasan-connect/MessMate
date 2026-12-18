@@ -22,3 +22,23 @@ export const profileFields: { key: keyof ProfileRequest; label: string; required
 export const toProfileRequest = (form: ProfileForm): ProfileRequest => ({ ...form, institution: form.institution.trim() || null })
 
 export const fromProfile = (profile: ProfileRequest): ProfileForm => ({ ...profile, institution: profile.institution ?? '' })
+
+/** Bangladeshi mobile operator codes (013/017 GP, 014/019 Banglalink, 015 Teletalk, 016 Airtel, 018 Robi). */
+export const MOBILE_PREFIXES = ['013', '014', '015', '016', '017', '018', '019']
+
+/** True for the three phone-number inputs. */
+export const isPhoneField = (key: keyof ProfileRequest) => key.toLowerCase().includes('phone')
+
+/** Why a phone number is not accepted, or null when it is fine (or still empty). Same rule as the server. */
+export const phoneError = (value: string): string | null => {
+  const phone = value.replace(/[\s-]/g, '')
+  if (phone === '') return null
+  if (!/^\d+$/.test(phone) || phone.length !== 11) return 'Must be exactly 11 digits, e.g. 01712345678.'
+  if (!MOBILE_PREFIXES.includes(phone.slice(0, 3))) return `Must start with ${MOBILE_PREFIXES.join(', ')}.`
+  return null
+}
+
+/** True when every phone number in the form is valid. */
+export const phonesValid = (form: ProfileForm) =>
+  profileFields.filter((f) => isPhoneField(f.key)).every((f) => phoneError(form[f.key]) === null)
+

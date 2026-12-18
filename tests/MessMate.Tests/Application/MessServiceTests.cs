@@ -33,7 +33,7 @@ public sealed class MessServiceTests
 
     private Task SubmitProfileAsync(Guid userId, string name) =>
         new ProfileService(_profiles).SubmitAsync(userId, new SubmitProfileRequest(
-            name, "+8801711111111", "Dhaka", "Guardian", "+8801722222222", "Emergency", "+8801733333333", "BUET"));
+            name, "01711111111", "Dhaka", "Guardian", "01722222222", "Emergency", "01733333333", "BUET"));
 
     private async Task<Guid> JoinAsAliceAsync(string joinCode)
     {

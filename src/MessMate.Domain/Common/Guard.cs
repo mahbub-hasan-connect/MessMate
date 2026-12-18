@@ -41,17 +41,28 @@ internal static class Guard
     }
 
     /// <summary>
-    /// Ensures a phone number contains only digits, spaces, '+' or '-'
-    /// and has between 6 and 20 characters.
+    /// The first three digits of Bangladeshi mobile numbers from licensed operators:
+    /// 013 and 017 Grameenphone, 014 and 019 Banglalink, 015 Teletalk, 016 Airtel, 018 Robi.
+    /// </summary>
+    public static readonly IReadOnlyList<string> MobilePrefixes = ["013", "014", "015", "016", "017", "018", "019"];
+
+    /// <summary>
+    /// Ensures a Bangladeshi mobile number: exactly 11 digits that start with a licensed
+    /// operator's code (see <see cref="MobilePrefixes"/>). Spaces and '-' are ignored and removed,
+    /// so "017-1234 5678" is stored as "01712345678".
     /// </summary>
     public static string Phone(string? value, string fieldName)
     {
-        var phone = Required(value, fieldName, maxLength: 20);
+        var phone = new string(Required(value, fieldName, maxLength: 20).Where(c => c is not (' ' or '-')).ToArray());
 
-        var hasOnlyAllowedCharacters = phone.All(c => char.IsDigit(c) || c is '+' or '-' or ' ');
-        if (!hasOnlyAllowedCharacters || phone.Length < 6)
+        if (!phone.All(char.IsAsciiDigit) || phone.Length != 11)
         {
-            throw new DomainException($"{fieldName} is not a valid phone number.");
+            throw new DomainException($"{fieldName} must be exactly 11 digits, e.g. 01712345678.");
+        }
+
+        if (!MobilePrefixes.Contains(phone[..3]))
+        {
+            throw new DomainException($"{fieldName} must start with {string.Join(", ", MobilePrefixes)}.");
         }
 
         return phone;

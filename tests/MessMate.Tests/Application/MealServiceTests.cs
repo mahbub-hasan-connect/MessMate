@@ -63,7 +63,7 @@ public sealed class MealServiceTests
 
     private Task SubmitProfileAsync(Guid userId, string name) =>
         new ProfileService(_profiles).SubmitAsync(userId, new SubmitProfileRequest(
-            name, "+8801711111111", "Dhaka", "Guardian", "+8801722222222", "Emergency", "+8801733333333", null));
+            name, "01711111111", "Dhaka", "Guardian", "01722222222", "Emergency", "01733333333", null));
 
     private static SetMealsRequest Meals(DateOnly from, DateOnly to, int count, Guid? memberId = null) =>
         new(memberId, from, to, count);

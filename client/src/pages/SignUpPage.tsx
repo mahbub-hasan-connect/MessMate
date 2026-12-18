@@ -11,7 +11,7 @@ import type { JoinPreview } from '../api/types'
 import { useApp } from '../auth/AppContext'
 import { AuthLayout } from '../components/AuthLayout'
 import { ProfileFields } from '../components/ProfileFields'
-import { emptyProfile, toProfileRequest } from '../components/profileForm'
+import { emptyProfile, phonesValid, toProfileRequest } from '../components/profileForm'
 import { DEFAULT_TERMS } from '../defaultTerms'
 
 const JOIN_CODE_LENGTH = 8
@@ -75,7 +75,7 @@ export function SignUpPage() {
   const rules = preview?.currentRules
   const termsText = role === 'member' && rules ? rules.content : DEFAULT_TERMS
   const termsTitle = role === 'member' && preview ? `${preview.name}: Terms and Conditions` : 'Terms and Conditions'
-  const canSubmit = agreed && (role === 'manager' ? messName.trim() !== '' : preview !== null)
+  const canSubmit = agreed && phonesValid(profile) && (role === 'manager' ? messName.trim() !== '' : preview !== null)
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()

@@ -15,12 +15,12 @@ public sealed class ProfileServiceTests
 {
     private static SubmitProfileRequest ValidRequest() => new(
         FullName: "Mohammad Adnan Samee",
-        Phone: "+8801712345678",
+        Phone: "01712345678",
         HomeAddress: "123 Mirpur Road, Dhaka",
         GuardianName: "Abdul Samee",
-        GuardianPhone: "+8801812345678",
+        GuardianPhone: "01812345678",
         EmergencyContactName: "Jamal Uddin",
-        EmergencyContactPhone: "+8801912345678",
+        EmergencyContactPhone: "01912345678",
         Institution: "BUET");
 
     [Fact]
@@ -65,6 +65,8 @@ public sealed class ProfileServiceTests
     [Theory]
     [InlineData("abc")]
     [InlineData("12")]
+    [InlineData("017123456789")]
+    [InlineData("01212345678")]
     public async Task SubmitAsync_InvalidPhone_ThrowsAndPersistsNothing(string invalidPhone)
     {
         var repository = new FakeMemberProfileRepository();

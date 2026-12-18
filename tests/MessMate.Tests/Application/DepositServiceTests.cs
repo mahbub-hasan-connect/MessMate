@@ -41,7 +41,7 @@ public sealed class DepositServiceTests
         foreach (var (id, name) in new[] { (_managerId, "Manager"), (_aliceId, "Alice") })
         {
             await new ProfileService(_profiles).SubmitAsync(id, new SubmitProfileRequest(
-                name, "+8801711111111", "Dhaka", "Guardian", "+8801722222222", "Emergency", "+8801733333333", null));
+                name, "01711111111", "Dhaka", "Guardian", "01722222222", "Emergency", "01733333333", null));
         }
 
         var mess = await _messService.CreateAsync(_managerId, new CreateMessRequest("Green View Mess"));
