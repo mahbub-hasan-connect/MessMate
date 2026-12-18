@@ -17,7 +17,15 @@ export const categoryLabel = (category: string) => (category === 'FishAndMeat' ?
 
 const BILL_LABELS: Record<string, string> = { Rent: 'Flat rent', Cook: 'Cook (bua)', EidBonus: 'Eid bonus' }
 
-export const billLabel = (category: string) => BILL_LABELS[category] ?? category
+const BILL_LABELS_EXTRA: Record<string, string> = { Custom: 'Other (type a name)' }
+
+/** A bill's display name: a Custom bill shows its own name (Cleaning, Security...). */
+export const billLabel = (category: string, customName?: string | null) =>
+  customName ?? BILL_LABELS[category] ?? BILL_LABELS_EXTRA[category] ?? category
+
+/** One column / row per kind of bill: the category, or the name of a Custom bill (ignoring case). */
+export const billKey = (bill: { category: string; customName?: string | null }) =>
+  bill.customName ? `Custom:${bill.customName.toUpperCase()}` : bill.category
 
 /** A UTC timestamp from the API shown as the local calendar date (yyyy-MM-dd). */
 export const localDate = (utc: string | null | undefined) => {

@@ -4,7 +4,7 @@ import {
 import { billApi } from '../api/endpoints'
 import { useApp } from '../auth/AppContext'
 import { PaymentStatusChip } from '../components/PaymentStatusChip'
-import { billLabel, money } from '../format'
+import { billKey, billLabel, money } from '../format'
 import { useLoad } from '../useLoad'
 
 /** My rent & bills account for the month: my share of each bill, my rent & bills deposits, and what is due. */
@@ -37,9 +37,9 @@ export function MyBillsSection() {
               </TableHead>
               <TableBody>
                 {bills.lines.map((line) => (
-                  <TableRow key={line.category}>
+                  <TableRow key={billKey(line)}>
                     <TableCell>
-                      {billLabel(line.category)}
+                      {billLabel(line.category, line.customName)}
                       {line.isCustom && (
                         <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
                           (custom amount)

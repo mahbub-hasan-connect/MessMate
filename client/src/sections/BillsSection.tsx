@@ -8,10 +8,10 @@ import {
 } from '@mui/material'
 import { useState } from 'react'
 import { billApi, messApi } from '../api/endpoints'
-import { BILL_CATEGORIES, type BillCategory, type MemberBillsRow } from '../api/types'
+import { BILL_CATEGORIES, type BillCategory, type MemberBillShare, type MemberBillsRow } from '../api/types'
 import { useApp } from '../auth/AppContext'
 import { PaymentStatusChip } from '../components/PaymentStatusChip'
-import { billLabel, money, todayIso } from '../format'
+import { billKey, billLabel, money, todayIso } from '../format'
 import { useLoad } from '../useLoad'
 
 /**
@@ -45,8 +45,10 @@ export function BillsSection() {
   if (!data || !rows) return <LinearProgress />
 
   // Member board columns: every kind of bill that anyone has a share of this month.
-  const categories = BILL_CATEGORIES.filter((c) => rows.some((r) => r.shares.some((s) => s.category === c)))
-  const shareOf = (row: MemberBillsRow, category: BillCategory) => row.shares.find((s) => s.category === category)
+  // A Custom bill (Cleaning, Security...) gets its own column per name. The server sends shares in board order.
+  const kinds: MemberBillShare[] = []
+  for (const s of rows.flatMap((r) => r.shares)) if (!kinds.some((k) => billKey(k) === billKey(s))) kinds.push(s)
+  const shareOf = (row: MemberBillsRow, kind: MemberBillShare) => row.shares.find((s) => billKey(s) === billKey(kind))
 
   return (
     <Stack spacing={3}>
@@ -69,10 +71,10 @@ export function BillsSection() {
       {/* Totals board: only the total of each kind of bill. */}
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(auto-fill, minmax(170px, 1fr))' } }}>
         {data.categories.map((c) => (
-          <Card key={c.category} variant="outlined">
+          <Card key={billKey(c)} variant="outlined">
             <CardContent>
               <Typography variant="body2" color="text.secondary">
-                {billLabel(c.category)}
+                {billLabel(c.category, c.customName)}
               </Typography>
               <Typography variant="h6" sx={{ fontWeight: 700 }}>
                 {money(c.total)}
@@ -106,9 +108,9 @@ export function BillsSection() {
                 <TableHead>
                   <TableRow>
                     <TableCell>Member</TableCell>
-                    {categories.map((c) => (
-                      <TableCell key={c} align="right">
-                        {billLabel(c)}
+                    {kinds.map((k) => (
+                      <TableCell key={billKey(k)} align="right">
+                        {billLabel(k.category, k.customName)}
                       </TableCell>
                     ))}
                     <TableCell align="right">Total</TableCell>
@@ -121,10 +123,10 @@ export function BillsSection() {
                   {rows.map((row) => (
                     <TableRow key={row.memberId}>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{row.fullName}</TableCell>
-                      {categories.map((c) => {
-                        const share = shareOf(row, c)
+                      {kinds.map((k) => {
+                        const share = shareOf(row, k)
                         return (
-                          <TableCell key={c} align="right" title={share?.isCustom ? 'Custom amount' : 'Equal share'}>
+                          <TableCell key={billKey(k)} align="right" title={share?.isCustom ? 'Custom amount' : 'Equal share'}>
                             {share ? money(share.share) : '—'}
                             {share?.isCustom && <b> *</b>}
                           </TableCell>
@@ -163,7 +165,7 @@ export function BillsSection() {
                     <TableRow key={bill.billId}>
                       <TableCell>{bill.date}</TableCell>
                       <TableCell>
-                        {billLabel(bill.category)}
+                        {billLabel(bill.category, bill.customName)}
                         {bill.note && (
                           <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
                             {bill.note}
@@ -185,7 +187,7 @@ export function BillsSection() {
                       <TableCell align="right">
                         <IconButton
                           size="small"
-                          aria-label={`Delete ${billLabel(bill.category)} bill`}
+                          aria-label={`Delete ${billLabel(bill.category, bill.customName)} bill`}
                           onClick={() => window.confirm('Delete this bill?') && act(() => billApi.remove(messId!, bill.billId), 'Bill deleted.')}
                         >
                           <DeleteIcon fontSize="small" />
@@ -210,6 +212,7 @@ function AddBillDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
   const { messId } = useApp()
   const { data: members } = useLoad(() => messApi.members(messId!), [messId])
   const [category, setCategory] = useState<BillCategory>('Rent')
+  const [customName, setCustomName] = useState('')
   const [amount, setAmount] = useState('')
   const [date, setDate] = useState(todayIso())
   const [note, setNote] = useState('')
@@ -232,6 +235,7 @@ function AddBillDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
         date,
         note: note || null,
         fixedShares: split === 'custom' && fixed.length > 0 ? fixed : null,
+        customName: category === 'Custom' ? customName.trim() : null,
       })
       await onSaved()
     } catch (e) {
@@ -254,6 +258,18 @@ function AddBillDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
             </TextField>
             <TextField size="small" type="number" label="Total amount (৳)" value={amount} onChange={(e) => setAmount(e.target.value)} sx={{ flex: 1 }} />
           </Stack>
+          {category === 'Custom' && (
+            <TextField
+              size="small"
+              label="Bill name"
+              autoFocus
+              value={customName}
+              onChange={(e) => setCustomName(e.target.value)}
+              placeholder="e.g. Cleaning, Security, Dish TV"
+              helperText="Bills with the same name add up together on the boards."
+              slotProps={{ htmlInput: { maxLength: 40 } }}
+            />
+          )}
           <Stack direction="row" spacing={2}>
             <TextField size="small" type="date" label="Date" value={date} onChange={(e) => setDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
             <TextField size="small" fullWidth label="Note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. December rent" />
@@ -298,7 +314,7 @@ function AddBillDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" disabled={total <= 0} onClick={save}>
+        <Button variant="contained" disabled={total <= 0 || (category === 'Custom' && !customName.trim())} onClick={save}>
           Save bill
         </Button>
       </DialogActions>

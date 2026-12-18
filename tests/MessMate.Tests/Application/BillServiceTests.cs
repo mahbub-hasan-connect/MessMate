@@ -73,6 +73,9 @@ public sealed class BillServiceTests
         _billService.RecordAsync(userId ?? _managerId, _messId, new RecordBillRequest(
             category, amount, Today, null, fixedShares.Select(s => new BillShareRequest(s.MemberId, s.Amount)).ToList()));
 
+    private Task<BillResponse> RecordCustomAsync(string name, decimal amount) =>
+        _billService.RecordAsync(_managerId, _messId, new RecordBillRequest(BillCategory.Custom, amount, Today, null, null, name));
+
     private static decimal ShareOf(MyBillsResponse mine, BillCategory category) => mine.Lines.Single(l => l.Category == category).Share;
 
     [Fact]
@@ -251,6 +254,43 @@ public sealed class BillServiceTests
         var alice = await _billService.GetMineAsync(_aliceId, _messId, 2026, 12);
         Assert.Equal(12000m, ShareOf(alice, BillCategory.Rent));
         await Assert.ThrowsAsync<DomainException>(() => _billService.CopyPreviousMonthAsync(_managerId, _messId, new CopyBillsRequest(2026, 12)));
+    }
+
+    [Fact]
+    public async Task CustomBills_EachNameIsItsOwnKind_NamesMatchIgnoringCase()
+    {
+        await SetUpAsync();
+        await RecordAsync(BillCategory.Rent, 20000);
+        await RecordCustomAsync("Cleaning", 600);
+        await RecordCustomAsync("cleaning", 400);
+        await RecordCustomAsync("Security", 1000);
+
+        var month = await _billService.ListMonthAsync(_managerId, _messId, 2026, 11);
+        var board = await _billService.GetMembersAsync(_managerId, _messId, 2026, 11);
+        var alice = await _billService.GetMineAsync(_aliceId, _messId, 2026, 11);
+
+        Assert.Equal(
+            [
+                new CategoryTotal(BillCategory.Rent, 20000m),
+                new CategoryTotal(BillCategory.Custom, 1000m, "Cleaning"),
+                new CategoryTotal(BillCategory.Custom, 1000m, "Security"),
+            ],
+            month.Categories);
+        Assert.Equal(["Cleaning", "Security"], board[0].Shares.Where(s => s.Category == BillCategory.Custom).Select(s => s.CustomName));
+        Assert.Equal(500m, alice.Lines.Single(l => l.CustomName == "Cleaning").Share);
+        Assert.Contains(month.Bills, b => b.CustomName == "Security");
+    }
+
+    [Fact]
+    public async Task CopyPreviousMonth_KeepsCustomBillNames()
+    {
+        await SetUpAsync();
+        await RecordCustomAsync("Security", 1000);
+        _clock.SetLocal(new DateTime(2026, 12, 2, 10, 0, 0));
+
+        var copies = await _billService.CopyPreviousMonthAsync(_managerId, _messId, new CopyBillsRequest(2026, 12));
+
+        Assert.Equal("Security", Assert.Single(copies).CustomName);
     }
 
     [Fact]

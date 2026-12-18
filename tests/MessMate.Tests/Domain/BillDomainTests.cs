@@ -115,4 +115,45 @@ public sealed class BillDomainTests
 
         Assert.Throws<DomainException>(() => BillSplitter.Split(100m, [a], new Dictionary<Guid, decimal> { [a] = 150m }));
     }
+
+    [Fact]
+    public void CustomBill_KeepsItsCleanedName()
+    {
+        var month = MonthPeriod.Open(Guid.NewGuid(), 2026, 11);
+
+        var bill = Bill.Record(month, BillCategory.Custom, 500m, new DateOnly(2026, 11, 5), null, Guid.NewGuid(), null, "  Cleaning   bill ");
+
+        Assert.Equal("Cleaning bill", bill.CustomName);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public void CustomBill_WithoutAName_Throws(string? name)
+    {
+        var month = MonthPeriod.Open(Guid.NewGuid(), 2026, 11);
+
+        var error = Assert.Throws<DomainException>(() =>
+            Bill.Record(month, BillCategory.Custom, 500m, new DateOnly(2026, 11, 5), null, Guid.NewGuid(), null, name));
+        Assert.Contains("Bill name", error.Message);
+    }
+
+    [Fact]
+    public void CustomBill_NameLongerThan40_Throws()
+    {
+        var month = MonthPeriod.Open(Guid.NewGuid(), 2026, 11);
+
+        Assert.Throws<DomainException>(() =>
+            Bill.Record(month, BillCategory.Custom, 500m, new DateOnly(2026, 11, 5), null, Guid.NewGuid(), null, new string('a', 41)));
+    }
+
+    [Fact]
+    public void StandardBill_IgnoresAName()
+    {
+        var month = MonthPeriod.Open(Guid.NewGuid(), 2026, 11);
+
+        var bill = Bill.Record(month, BillCategory.Gas, 500m, new DateOnly(2026, 11, 5), null, Guid.NewGuid(), null, "Cleaning");
+
+        Assert.Null(bill.CustomName);
+    }
 }

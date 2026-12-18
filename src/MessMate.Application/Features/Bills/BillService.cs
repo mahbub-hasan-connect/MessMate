@@ -52,7 +52,8 @@ public sealed class BillService(
             request.Date,
             request.Note,
             userId,
-            (request.FixedShares ?? []).Select(s => new BillShareDraft(s.MemberId, s.Amount)).ToList());
+            (request.FixedShares ?? []).Select(s => new BillShareDraft(s.MemberId, s.Amount)).ToList(),
+            request.CustomName);
 
         EnsureSplittable(bill, residents);
         billRepository.Add(bill);
@@ -125,7 +126,7 @@ public sealed class BillService(
                     .Where(s => residents.Contains(s.MessMemberId))
                     .Select(s => new BillShareDraft(s.MessMemberId, s.Amount))
                     .ToList();
-                var copy = Bill.Record(month, b.Category, b.Amount, firstDay, b.Note, userId, shares);
+                var copy = Bill.Record(month, b.Category, b.Amount, firstDay, b.Note, userId, shares, b.CustomName);
                 EnsureSplittable(copy, residents);
                 return copy;
             })
@@ -165,9 +166,9 @@ public sealed class BillService(
             month,
             bills.Sum(b => b.Amount),
             bills
-                .GroupBy(b => b.Category)
-                .OrderBy(g => SortOrder(g.Key))
-                .Select(g => new CategoryTotal(g.Key, g.Sum(b => b.Amount)))
+                .GroupBy(KindOf)
+                .OrderBy(g => SortOrder(g.Key.Category)).ThenBy(g => g.Key.Name)
+                .Select(g => new CategoryTotal(g.Key.Category, g.Sum(b => b.Amount), g.First().CustomName))
                 .ToList(),
             await ToResponsesAsync(
                 mess,
@@ -307,14 +308,15 @@ public sealed class BillService(
             .ToList();
         var names = await NamesAsync(mess, memberIds, cancellationToken);
 
-        var shares = memberIds.ToDictionary(id => id, _ => new Dictionary<BillCategory, (decimal Share, bool IsCustom)>());
+        var shares = memberIds.ToDictionary(id => id, _ => new Dictionary<BillKind, (decimal Share, bool IsCustom, string? Name)>());
         foreach (var bill in bills)
         {
             foreach (var (memberId, share) in BillSplitter.Split(bill.Amount, residentIds, bill.FixedShareAmounts))
             {
                 var byCategory = shares[memberId];
-                var (current, isCustom) = byCategory.GetValueOrDefault(bill.Category);
-                byCategory[bill.Category] = (current + share, isCustom || bill.FixedShareAmounts.ContainsKey(memberId));
+                var kind = KindOf(bill);
+                var (current, isCustom, name) = byCategory.GetValueOrDefault(kind);
+                byCategory[kind] = (current + share, isCustom || bill.FixedShareAmounts.ContainsKey(memberId), name ?? bill.CustomName);
             }
         }
 
@@ -322,8 +324,8 @@ public sealed class BillService(
             .Select(id =>
             {
                 var lines = shares[id]
-                    .OrderBy(kv => SortOrder(kv.Key))
-                    .Select(kv => new MemberBillShare(kv.Key, kv.Value.Share, kv.Value.IsCustom))
+                    .OrderBy(kv => SortOrder(kv.Key.Category)).ThenBy(kv => kv.Key.Name)
+                    .Select(kv => new MemberBillShare(kv.Key.Category, kv.Value.Share, kv.Value.IsCustom, kv.Value.Name))
                     .ToList();
                 var total = lines.Sum(l => l.Share);
                 var paid = payments.Where(p => p.MessMemberId == id).Sum(p => p.Amount);
@@ -372,7 +374,8 @@ public sealed class BillService(
                 b.Date,
                 b.Note,
                 b.IsCustomSplit,
-                b.FixedShares.Select(s => new BillShareResponse(s.MessMemberId, names[s.MessMemberId], s.Amount)).ToList()))
+                b.FixedShares.Select(s => new BillShareResponse(s.MessMemberId, names[s.MessMemberId], s.Amount)).ToList(),
+                b.CustomName))
             .ToList();
     }
 
@@ -390,7 +393,15 @@ public sealed class BillService(
         return period is null ? [] : await billRepository.ListByMonthAsync(period.Id, cancellationToken);
     }
 
-    /// <summary>Flat rent first, then the other bills in their usual order.</summary>
+    /// <summary>
+    /// One kind of bill on the boards: the category, plus the name for a Custom bill, so "Cleaning" and
+    /// "Security" get their own columns. Names match ignoring case ("cleaning" joins "Cleaning").
+    /// </summary>
+    private readonly record struct BillKind(BillCategory Category, string? Name);
+
+    private static BillKind KindOf(Bill bill) => new(bill.Category, bill.CustomName?.ToUpperInvariant());
+
+    /// <summary>Flat rent first, then the other bills in their usual order (custom bills last).</summary>
     private static int SortOrder(BillCategory category) => category == BillCategory.Rent ? -1 : (int)category;
 
     private static void EnsureValidMonth(int year, int month)
@@ -405,6 +416,6 @@ public sealed class BillService(
         auditLog.Add(AuditLog.Record(messId, userId, entity, entityId, action, before, after, NowUtc));
 
     private static string Describe(Bill bill) =>
-        $"{bill.Category}, {bill.Date:yyyy-MM-dd}: ৳{bill.Amount:0.00}" +
+        $"{bill.CustomName ?? bill.Category.ToString()}, {bill.Date:yyyy-MM-dd}: ৳{bill.Amount:0.00}" +
         (bill.IsCustomSplit ? $" ({bill.FixedShares.Count} custom shares)" : " (equal split)");
 }

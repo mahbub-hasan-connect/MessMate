@@ -196,9 +196,10 @@ export interface DepositMonth {
   byMember: MemberDepositTotal[]
 }
 
-export type BillCategory = 'Rent' | 'Electricity' | 'Gas' | 'Water' | 'Internet' | 'Cook' | 'EidBonus' | 'Miscellaneous'
+export type BillCategory = 'Rent' | 'Electricity' | 'Gas' | 'Water' | 'Internet' | 'Cook' | 'EidBonus' | 'Miscellaneous' | 'Custom'
 
-export const BILL_CATEGORIES: BillCategory[] = ['Rent', 'Electricity', 'Gas', 'Water', 'Internet', 'Cook', 'EidBonus', 'Miscellaneous']
+/** 'Custom' is a bill the manager names (Cleaning, Security...); it comes last in the Add bill list. */
+export const BILL_CATEGORIES: BillCategory[] = ['Rent', 'Electricity', 'Gas', 'Water', 'Internet', 'Cook', 'EidBonus', 'Miscellaneous', 'Custom']
 
 export interface BillShare {
   memberId: string
@@ -214,13 +215,15 @@ export interface Bill {
   note: string | null
   isCustomSplit: boolean
   fixedShares: BillShare[]
+  /** The name of a Custom bill, e.g. "Cleaning"; null for the other kinds. */
+  customName: string | null
 }
 
 export interface BillMonth {
   year: number
   month: number
   total: number
-  categories: { category: BillCategory; total: number }[]
+  categories: { category: BillCategory; total: number; customName: string | null }[]
   bills: Bill[]
   payments: BillPayment[]
 }
@@ -231,6 +234,7 @@ export interface MemberBillShare {
   category: BillCategory
   share: number
   isCustom: boolean
+  customName: string | null
 }
 
 export interface BillPayment {

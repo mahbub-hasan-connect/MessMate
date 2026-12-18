@@ -25,5 +25,8 @@ public enum BillCategory
     Miscellaneous = 6,
 
     /// <summary>The flat's (house) rent. Often split unequally: a master bed with an attached bath pays more.</summary>
-    Rent = 7
+    Rent = 7,
+
+    /// <summary>A bill the manager names, e.g. "Cleaning" or "Security". Its name is in <c>Bill.CustomName</c>.</summary>
+    Custom = 8
 }

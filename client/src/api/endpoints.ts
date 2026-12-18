@@ -120,7 +120,14 @@ export const billApi = {
     api<MemberBillsRow[]>(`/messes/${messId}/bills/members?${month(year, m)}`),
   record: (
     messId: string,
-    body: { category: BillCategory; amount: number; date: string; note: string | null; fixedShares: { memberId: string; amount: number }[] | null },
+    body: {
+      category: BillCategory
+      amount: number
+      date: string
+      note: string | null
+      fixedShares: { memberId: string; amount: number }[] | null
+      customName: string | null
+    },
   ) => api<Bill>(`/messes/${messId}/bills`, { method: 'POST', body }),
   remove: (messId: string, billId: string) => api(`/messes/${messId}/bills/${billId}`, { method: 'DELETE' }),
   copyPrevious: (messId: string, year: number, m: number) =>

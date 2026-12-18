@@ -14,6 +14,9 @@ public sealed class Bill : BaseEntity
     /// <summary>Maximum length of the note.</summary>
     public const int NoteMaxLength = 200;
 
+    /// <summary>Longest name of a custom bill, e.g. "Cleaning" or "Security guard".</summary>
+    public const int CustomNameMaxLength = 40;
+
     /// <summary>Largest single bill accepted, to catch typing mistakes (an extra zero).</summary>
     public const decimal MaxAmount = 1_000_000m;
 
@@ -39,6 +42,9 @@ public sealed class Bill : BaseEntity
     /// <summary>The day the bill was paid or recorded (inside the month).</summary>
     public DateOnly Date { get; private set; }
 
+    /// <summary>The name of a <see cref="BillCategory.Custom"/> bill, e.g. "Cleaning"; <c>null</c> for the other kinds.</summary>
+    public string? CustomName { get; private set; }
+
     /// <summary>Optional note, for example "DESCO meter 2".</summary>
     public string? Note { get; private set; }
 
@@ -62,6 +68,7 @@ public sealed class Bill : BaseEntity
     /// <param name="note">Optional note.</param>
     /// <param name="recordedByUserId">The Manager.</param>
     /// <param name="fixedShares">Custom amounts for some members (empty: split equally). They cannot add up to more than the bill.</param>
+    /// <param name="customName">The bill's own name; required for a <see cref="BillCategory.Custom"/> bill, ignored for the others.</param>
     public static Bill Record(
         MonthPeriod month,
         BillCategory category,
@@ -69,7 +76,8 @@ public sealed class Bill : BaseEntity
         DateOnly date,
         string? note,
         Guid recordedByUserId,
-        IReadOnlyCollection<BillShareDraft>? fixedShares = null)
+        IReadOnlyCollection<BillShareDraft>? fixedShares = null,
+        string? customName = null)
     {
         ArgumentNullException.ThrowIfNull(month);
         month.EnsureOpen();
@@ -94,6 +102,7 @@ public sealed class Bill : BaseEntity
             MessId = month.MessId,
             MonthPeriodId = month.Id,
             Category = category,
+            CustomName = category == BillCategory.Custom ? CleanName(customName) : null,
             Amount = decimal.Round(amount, 2),
             Date = date,
             Note = Guard.Optional(note, "Note", NoteMaxLength),
@@ -114,6 +123,15 @@ public sealed class Bill : BaseEntity
         }
 
         return bill;
+    }
+
+    /// <summary>
+    /// Trims a custom bill's name and squeezes inner spaces, so "  cleaning   bill " becomes "cleaning bill".
+    /// </summary>
+    private static string CleanName(string? name)
+    {
+        var clean = string.Join(' ', (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        return Guard.Required(clean, "Bill name", CustomNameMaxLength);
     }
 
     /// <summary>Checks that the bill can still be removed (its month must be open).</summary>

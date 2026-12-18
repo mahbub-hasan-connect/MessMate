@@ -14,6 +14,7 @@ internal sealed class BillConfiguration : IEntityTypeConfiguration<Bill>
 
         builder.Property(b => b.Category).HasConversion<string>().HasMaxLength(20);
         builder.Property(b => b.Note).HasMaxLength(Bill.NoteMaxLength);
+        builder.Property(b => b.CustomName).HasMaxLength(Bill.CustomNameMaxLength);
 
         // Custom shares live in their own table and are deleted with their bill.
         builder.HasMany(b => b.FixedShares)

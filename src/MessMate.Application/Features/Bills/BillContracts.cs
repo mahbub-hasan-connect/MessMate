@@ -18,12 +18,14 @@ public sealed record BillShareRequest(Guid MemberId, decimal Amount);
 /// Optional custom amounts for some members (e.g. more rent for the master bedroom). Everyone
 /// else shares the rest equally. Leave empty to split the whole bill equally.
 /// </param>
+/// <param name="CustomName">The bill's own name when Category is Custom, e.g. "Cleaning" or "Security".</param>
 public sealed record RecordBillRequest(
     BillCategory Category,
     decimal Amount,
     DateOnly Date,
     string? Note,
-    IReadOnlyList<BillShareRequest>? FixedShares = null);
+    IReadOnlyList<BillShareRequest>? FixedShares = null,
+    string? CustomName = null);
 
 /// <summary>A member's custom amount, with their name.</summary>
 public sealed record BillShareResponse(Guid MemberId, string FullName, decimal Amount);
@@ -36,6 +38,7 @@ public sealed record BillShareResponse(Guid MemberId, string FullName, decimal A
 /// <param name="Note">Optional note.</param>
 /// <param name="IsCustomSplit">True when some members have a custom amount.</param>
 /// <param name="FixedShares">The custom amounts (empty: split equally).</param>
+/// <param name="CustomName">The name of a Custom bill, e.g. "Cleaning"; null for the other kinds.</param>
 public sealed record BillResponse(
     Guid BillId,
     BillCategory Category,
@@ -43,10 +46,14 @@ public sealed record BillResponse(
     DateOnly Date,
     string? Note,
     bool IsCustomSplit,
-    IReadOnlyList<BillShareResponse> FixedShares);
+    IReadOnlyList<BillShareResponse> FixedShares,
+    string? CustomName = null);
 
 /// <summary>The whole mess's total of one kind of bill.</summary>
-public sealed record CategoryTotal(BillCategory Category, decimal Total);
+/// <param name="Category">The kind of bill.</param>
+/// <param name="Total">The total in BDT.</param>
+/// <param name="CustomName">The name of a Custom bill (each name is its own kind); null for the other kinds.</param>
+public sealed record CategoryTotal(BillCategory Category, decimal Total, string? CustomName = null);
 
 /// <summary>A month's bills (Manager only): the totals board and every bill.</summary>
 /// <param name="Year">Year.</param>
@@ -83,7 +90,8 @@ public enum BillPaymentStatus
 /// <param name="Category">The category.</param>
 /// <param name="Share">The member's share.</param>
 /// <param name="IsCustom">True when the Manager set a custom amount for this member.</param>
-public sealed record MemberBillShare(BillCategory Category, decimal Share, bool IsCustom);
+/// <param name="CustomName">The name of a Custom bill (each name is its own kind); null for the other kinds.</param>
+public sealed record MemberBillShare(BillCategory Category, decimal Share, bool IsCustom, string? CustomName = null);
 
 /// <summary>One payment towards a month's bills.</summary>
 public sealed record BillPaymentResponse(Guid PaymentId, Guid MemberId, string FullName, decimal Amount, DateOnly Date, string? Note);
