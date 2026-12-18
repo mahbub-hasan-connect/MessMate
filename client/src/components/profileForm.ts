@@ -29,16 +29,31 @@ export const MOBILE_PREFIXES = ['013', '014', '015', '016', '017', '018', '019']
 /** True for the three phone-number inputs. */
 export const isPhoneField = (key: keyof ProfileRequest) => key.toLowerCase().includes('phone')
 
-/** Why a phone number is not accepted, or null when it is fine (or still empty). Same rule as the server. */
-export const phoneError = (value: string): string | null => {
-  const phone = value.replace(/[\s-]/g, '')
+const digitsOf = (value: string) => value.replace(/[\s-]/g, '')
+
+/**
+ * What is wrong with a phone number while it is still being typed, or null. Quiet while the number is
+ * simply not finished yet; speaks up at once for a wrong operator code (e.g. 012), letters, or a 12th digit.
+ */
+export const phoneTypingError = (value: string): string | null => {
+  const phone = digitsOf(value)
   if (phone === '') return null
-  if (!/^\d+$/.test(phone) || phone.length !== 11) return 'Must be exactly 11 digits, e.g. 01712345678.'
-  if (!MOBILE_PREFIXES.includes(phone.slice(0, 3))) return `Must start with ${MOBILE_PREFIXES.join(', ')}.`
+  if (!/^\d+$/.test(phone)) return 'Please enter a valid phone number (digits only).'
+  const start = phone.slice(0, 3)
+  if (!MOBILE_PREFIXES.some((p) => p.startsWith(start))) return 'Please enter a valid phone number. It must start with 013–019.'
+  if (phone.length > 11) return 'A phone number has 11 digits.'
+  return null
+}
+
+/** Why a finished phone number is not accepted, or null when it is fine (or still empty). Same rule as the server. */
+export const phoneError = (value: string): string | null => {
+  const typing = phoneTypingError(value)
+  if (typing) return typing
+  const phone = digitsOf(value)
+  if (phone !== '' && phone.length !== 11) return 'A phone number has 11 digits.'
   return null
 }
 
 /** True when every phone number in the form is valid. */
 export const phonesValid = (form: ProfileForm) =>
   profileFields.filter((f) => isPhoneField(f.key)).every((f) => phoneError(form[f.key]) === null)
-
