@@ -12,7 +12,7 @@ export const profileFields: { key: keyof ProfileRequest; label: string; required
   { key: 'fullName', label: 'Full name', required: true },
   { key: 'phone', label: 'Phone', required: true },
   { key: 'homeAddress', label: 'Home address', required: true },
-  { key: 'institution', label: 'Institution / office', required: false },
+  { key: 'institution', label: 'Institution / office', required: true },
   { key: 'guardianName', label: 'Guardian name', required: true },
   { key: 'guardianPhone', label: 'Guardian phone', required: true },
   { key: 'emergencyContactName', label: 'Emergency contact name', required: true },

@@ -53,7 +53,7 @@ public sealed class MemberProfile : BaseEntity
     /// <summary>Emergency contact phone number.</summary>
     public string EmergencyContactPhone { get; private set; } = string.Empty;
 
-    /// <summary>University, college or workplace.</summary>
+    /// <summary>University, college or workplace. Required since 2026-12-18; profiles made earlier may have none.</summary>
     public string? Institution { get; private set; }
 
     /// <summary>Path of the uploaded profile photo, stored outside the public web folder.</summary>
@@ -84,7 +84,7 @@ public sealed class MemberProfile : BaseEntity
         var guardianPhone = Guard.Phone(details.GuardianPhone, "Guardian phone");
         var emergencyName = Guard.Required(details.EmergencyContactName, "Emergency contact name", NameMaxLength);
         var emergencyPhone = Guard.Phone(details.EmergencyContactPhone, "Emergency contact phone");
-        var institution = Guard.Optional(details.Institution, "Institution", InstitutionMaxLength);
+        var institution = Guard.Required(details.Institution, "Institution / office", InstitutionMaxLength);
 
         FullName = fullName;
         Phone = phone;

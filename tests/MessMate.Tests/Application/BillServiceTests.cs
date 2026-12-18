@@ -47,7 +47,7 @@ public sealed class BillServiceTests
         foreach (var (id, name) in new[] { (_managerId, "Manager"), (_aliceId, "Alice") })
         {
             await new ProfileService(_profiles).SubmitAsync(id, new SubmitProfileRequest(
-                name, "01711111111", "Dhaka", "Guardian", "01722222222", "Emergency", "01733333333", null));
+                name, "01711111111", "Dhaka", "Guardian", "01722222222", "Emergency", "01733333333", "Dhaka University"));
         }
 
         var mess = await _messService.CreateAsync(_managerId, new CreateMessRequest("Green View Mess"));
@@ -60,7 +60,7 @@ public sealed class BillServiceTests
     {
         var bobId = Guid.NewGuid();
         await new ProfileService(_profiles).SubmitAsync(bobId, new SubmitProfileRequest(
-            "Bob", "01711111111", "Dhaka", "Guardian", "01722222222", "Emergency", "01733333333", null));
+            "Bob", "01711111111", "Dhaka", "Guardian", "01722222222", "Emergency", "01733333333", "Dhaka University"));
         var mess = await _messService.GetDetailsAsync(_managerId, _messId);
         return (bobId, (await _messService.JoinAsync(bobId, new JoinMessRequest(mess.JoinCode!, 1))).MemberId);
     }

@@ -8,7 +8,7 @@ public class PhoneTests
     /// <summary>Creates a profile with this phone number and returns the stored phone.</summary>
     private static string Check(string phone) =>
         MemberProfile.Create(Guid.NewGuid(), new MemberProfileDetails(
-            "Alice", phone, "Dhaka", "Guardian", "01722222222", "Emergency", "01733333333", null)).Phone;
+            "Alice", phone, "Dhaka", "Guardian", "01722222222", "Emergency", "01733333333", "Dhaka University")).Phone;
 
     [Theory]
     [InlineData("01312345678")]

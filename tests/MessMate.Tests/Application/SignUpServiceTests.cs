@@ -27,7 +27,7 @@ public sealed class SignUpServiceTests
     }
 
     private static SubmitProfileRequest Profile(string name) => new(
-        name, "01711111111", "Dhaka", "Guardian", "01722222222", "Emergency", "01733333333", null);
+        name, "01711111111", "Dhaka", "Guardian", "01722222222", "Emergency", "01733333333", "Dhaka University");
 
     private Task<SignUpResponse> CreateAsync(string email, string messName = "Green View Mess") =>
         _signUp.SignUpAsync(new SignUpRequest(email, "Passw0rd!", Profile("Manager"), SignUpMode.CreateMess, messName, null, null));

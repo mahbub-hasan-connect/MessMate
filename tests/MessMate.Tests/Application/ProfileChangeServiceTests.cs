@@ -27,7 +27,7 @@ public sealed class ProfileChangeServiceTests
     }
 
     private static SubmitProfileRequest Profile(string name, string phone = "01711111111") =>
-        new(name, phone, "Dhaka", "Guardian", "01722222222", "Emergency", "01733333333", null);
+        new(name, phone, "Dhaka", "Guardian", "01722222222", "Emergency", "01733333333", "Dhaka University");
 
     private async Task SetUpAsync()
     {

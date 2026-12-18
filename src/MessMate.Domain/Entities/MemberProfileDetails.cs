@@ -11,7 +11,7 @@ namespace MessMate.Domain.Entities;
 /// <param name="GuardianPhone">Guardian's phone number.</param>
 /// <param name="EmergencyContactName">Who to call in an emergency.</param>
 /// <param name="EmergencyContactPhone">Emergency contact's phone number.</param>
-/// <param name="Institution">University, college or workplace (optional).</param>
+/// <param name="Institution">University, college or workplace (required for new details; older profiles may have none).</param>
 public sealed record MemberProfileDetails(
     string FullName,
     string Phone,
