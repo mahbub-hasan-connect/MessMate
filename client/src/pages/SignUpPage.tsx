@@ -5,7 +5,7 @@ import {
   ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material'
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { authApi, messApi } from '../api/endpoints'
 import type { JoinPreview } from '../api/types'
 import { useApp } from '../auth/AppContext'
@@ -102,7 +102,7 @@ export function SignUpPage() {
   }
 
   return (
-    <AuthLayout tab="signup" maxWidth={720}>
+    <AuthLayout title="Create a new account" subtitle="It’s quick and easy." maxWidth={720}>
       <Stack component="form" spacing={3} onSubmit={submit}>
         <Box>
           <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
@@ -225,9 +225,18 @@ export function SignUpPage() {
         />
 
         {error && <Alert severity="error">{error}</Alert>}
-        <Button type="submit" variant="contained" size="large" disabled={busy || !canSubmit}>
+        <Button
+          type="submit"
+          variant="contained"
+          size="large"
+          disabled={busy || !canSubmit}
+          sx={{ alignSelf: 'center', minWidth: 200, bgcolor: '#42b72a', '&:hover': { bgcolor: '#36a420' }, fontWeight: 700, textTransform: 'none', fontSize: 17 }}
+        >
           Sign up
         </Button>
+        <Link component={RouterLink} to="/" underline="hover" sx={{ alignSelf: 'center' }}>
+          Already have an account?
+        </Link>
       </Stack>
 
       <Dialog open={termsOpen} onClose={() => setTermsOpen(false)} maxWidth="md" fullWidth scroll="paper">

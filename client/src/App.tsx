@@ -5,7 +5,6 @@ import { ApiError } from './api/client'
 import { messApi, profileApi } from './api/endpoints'
 import { useApp } from './auth/AppContext'
 import { RulesGate } from './components/RulesGate'
-import { LandingPage } from './pages/LandingPage'
 import { ManagerHome } from './pages/ManagerHome'
 import { MemberHome } from './pages/MemberHome'
 import { MessPickerPage } from './pages/MessPickerPage'
@@ -31,8 +30,8 @@ export default function App() {
   if (!isSignedIn) {
     return (
       <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/signin" element={<SignInPage />} />
+        <Route path="/" element={<SignInPage />} />
+        <Route path="/signin" element={<Navigate to="/" replace />} />
         <Route path="/signup" element={<SignUpPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
