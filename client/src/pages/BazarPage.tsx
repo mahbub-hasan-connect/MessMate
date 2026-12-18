@@ -118,6 +118,15 @@ export function BazarPage() {
                 )}
               </TableRow>
             ))}
+            {data.entries.length > 0 && (
+              <TableRow sx={{ '& td': { fontWeight: 700, borderTop: 2, borderTopColor: 'divider', bgcolor: 'action.hover' } }}>
+                <TableCell colSpan={3}>Total bazar (approved)</TableCell>
+                <TableCell align="right">{money(data.approvedTotal)}</TableCell>
+                <TableCell colSpan={isManager ? 2 : 1} sx={{ color: 'text.secondary' }}>
+                  {data.pendingTotal > 0 ? `+ ${money(data.pendingTotal)} pending` : ''}
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </Card>

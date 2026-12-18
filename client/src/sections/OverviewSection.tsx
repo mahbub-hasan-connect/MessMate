@@ -110,6 +110,17 @@ export function OverviewSection() {
                   </TableCell>
                 </TableRow>
               ))}
+              {d.members.length > 0 && (
+                <TableRow sx={{ '& td': { fontWeight: 700, borderTop: 2, borderTopColor: 'divider', bgcolor: 'action.hover' } }}>
+                  <TableCell>Total</TableCell>
+                  <TableCell align="right">{d.members.reduce((sum, m) => sum + m.meals, 0)}</TableCell>
+                  <TableCell align="right">{money(d.members.reduce((sum, m) => sum + m.deposit, 0))}</TableCell>
+                  <TableCell align="right">{money(d.members.reduce((sum, m) => sum + m.mealCost, 0))}</TableCell>
+                  <TableCell align="right" sx={{ color: balanceColor(d.members.reduce((sum, m) => sum + m.balance, 0)) }}>
+                    {money(d.members.reduce((sum, m) => sum + m.balance, 0))}
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
           <Typography variant="caption" color="text.secondary">
