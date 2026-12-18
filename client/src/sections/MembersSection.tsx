@@ -1,4 +1,3 @@
-import RefreshIcon from '@mui/icons-material/Refresh'
 import {
   Alert, Box, Button, Card, CardContent, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Grid, LinearProgress,
   Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, Typography,
@@ -7,6 +6,7 @@ import { useState } from 'react'
 import { messApi, profileApi } from '../api/endpoints'
 import type { Member } from '../api/types'
 import { approvalsChanged } from '../approvals'
+import { MessCodeCard } from '../components/MessCodeCard'
 import { useApp } from '../auth/AppContext'
 import { ProfileView } from '../components/ProfileView'
 import { localDate } from '../format'
@@ -19,7 +19,7 @@ import { useMess } from '../useMess'
  */
 export function MembersSection() {
   const { messId } = useApp()
-  const { mess, reload: reloadMess } = useMess()
+  const { mess } = useMess()
   const { data: members, error, reload } = useLoad(() => messApi.members(messId!), [messId])
   const { data: changes, reload: reloadChanges } = useLoad(() => profileApi.pendingChanges(messId!), [messId])
   const [open, setOpen] = useState<Member | null>(null)
@@ -44,29 +44,7 @@ export function MembersSection() {
 
   return (
     <Stack spacing={3}>
-      {mess.joinCode && (
-        <Alert
-          severity="info"
-          action={
-            <Button
-              color="inherit"
-              size="small"
-              startIcon={<RefreshIcon />}
-              onClick={() =>
-                window.confirm('Make a new join code? The old code stops working.') &&
-                act(async () => {
-                  await messApi.regenerateJoinCode(messId!)
-                  await reloadMess()
-                }, 'New join code made.')
-              }
-            >
-              New code
-            </Button>
-          }
-        >
-          Join code: <b style={{ letterSpacing: 2 }}>{mess.joinCode}</b> — share it with new members. They join at once after accepting the mess rules.
-        </Alert>
-      )}
+      <MessCodeCard />
       {message && <Alert severity={message.type}>{message.text}</Alert>}
 
       {changes && changes.length > 0 && (
