@@ -31,6 +31,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     /// <summary>Personal profiles of users.</summary>
     public DbSet<MemberProfile> MemberProfiles => Set<MemberProfile>();
 
+    /// <summary>Uploaded identity documents (NID, birth certificate, passport).</summary>
+    public DbSet<MemberDocument> MemberDocuments => Set<MemberDocument>();
+
     /// <summary>Every published version of every mess's rules.</summary>
     public DbSet<MessRules> MessRulesVersions => Set<MessRules>();
 

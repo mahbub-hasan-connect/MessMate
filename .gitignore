@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # Local notes (demo accounts)
 .local/
+
+# Uploaded photos and identity documents (local file storage)
+App_Data/

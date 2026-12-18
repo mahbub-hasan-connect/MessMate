@@ -1,4 +1,5 @@
 using MessMate.Application.Common.Interfaces;
+using MessMate.Infrastructure.Files;
 using MessMate.Infrastructure.Identity;
 using MessMate.Infrastructure.Persistence;
 using MessMate.Infrastructure.Persistence.Repositories;
@@ -79,6 +80,11 @@ public static class DependencyInjection
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
         services.AddScoped<IDepositRepository, DepositRepository>();
         services.AddScoped<IBillRepository, BillRepository>();
+        services.AddScoped<IMemberDocumentRepository, MemberDocumentRepository>();
+
+        // ---- File storage (photos, identity documents) ------------------------------------
+        services.Configure<FileStorageSettings>(configuration.GetSection(FileStorageSettings.SectionName));
+        services.AddSingleton<IFileStore, LocalFileStore>();
 
         return services;
     }
