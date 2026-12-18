@@ -2,6 +2,8 @@ import { Alert, Box, Button, Card, CardContent, LinearProgress, Stack, Typograph
 import { useState } from 'react'
 import { profileApi } from '../api/endpoints'
 import { useApp } from '../auth/AppContext'
+import { DocumentsCard } from '../components/DocumentsCard'
+import { ProfilePhotoCard } from '../components/ProfilePhotoCard'
 import { MessCodeCard } from '../components/MessCodeCard'
 import { ProfileFields } from '../components/ProfileFields'
 import { fromProfile, toProfileRequest, type ProfileForm } from '../components/profileForm'
@@ -40,6 +42,7 @@ export function MyProfileSection() {
   return (
     <Stack spacing={2}>
       <MessCodeCard />
+      {data.profile && <ProfilePhotoCard name={data.profile.fullName} />}
       {message && <Alert severity={message.type}>{message.text}</Alert>}
       {data.pendingChange && (
         <Alert severity="warning">
@@ -80,6 +83,7 @@ export function MyProfileSection() {
           </Typography>
         </CardContent>
       </Card>
+      <DocumentsCard />
     </Stack>
   )
 }

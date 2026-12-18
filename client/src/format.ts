@@ -34,3 +34,19 @@ export const localDate = (utc: string | null | undefined) => {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
+
+/** Display name of an identity document kind. */
+export const documentLabel = (kind: string) =>
+  kind === 'Nid' ? 'NID' : kind === 'BirthCertificate' ? 'Birth certificate' : kind === 'Passport' ? 'Passport' : kind
+
+/** "1.2 MB" / "350 KB". */
+export const fileSize = (bytes: number) =>
+  bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
+
+/** Opens a downloaded private file in a new tab (pictures and PDFs show in the browser). */
+export const openBlob = (blob: Blob) => {
+  const url = URL.createObjectURL(blob)
+  window.open(url, '_blank', 'noopener')
+  // Give the new tab time to load it before freeing the memory.
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}

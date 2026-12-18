@@ -1,8 +1,8 @@
 // One function per API endpoint the UI uses.
-import { api } from './client'
+import { api, apiBlob, apiUpload } from './client'
 import type {
   AuthResponse, BazarEntry, BazarMonth, Bill, BillCategory, BillMonth, BillPayment, Dashboard, DayMeals, DepositMonth,
-  ItemCategory, ItemNameSuggestion, JoinPreview, MealBoard, MeasureUnit, Member, MemberBillsRow, MemberDetails, MessDetails,
+  DocumentKind, ItemCategory, ItemNameSuggestion, MemberDocument, JoinPreview, MealBoard, MeasureUnit, Member, MemberBillsRow, MemberDetails, MessDetails,
   MessSettings, MessSummary, MyBills, MyDashboard, MyProfile, Profile, ProfileChange, ProfileChangeResult, ProfileRequest,
   Rules, SignUpMode, SignUpResponse,
 } from './types'
@@ -136,4 +136,20 @@ export const billApi = {
   pay: (messId: string, body: { memberId: string; year: number; month: number; amount: number | null; date: string; note: string | null }) =>
     api<BillPayment>(`/messes/${messId}/bills/payments`, { method: 'POST', body }),
   removePayment: (messId: string, paymentId: string) => api(`/messes/${messId}/bills/payments/${paymentId}`, { method: 'DELETE' }),
+}
+
+/** Profile photo and identity documents (JPG / PNG / PDF, at most 5 MB). */
+export const filesApi = {
+  myPhoto: () => apiBlob('/profile/photo'),
+  setPhoto: (file: File) => apiUpload<void>('/profile/photo', file),
+  removePhoto: () => api<void>('/profile/photo', { method: 'DELETE' }),
+  memberPhoto: (messId: string, memberId: string) => apiBlob(`/messes/${messId}/members/${memberId}/photo`),
+  myDocuments: () => api<MemberDocument[]>('/profile/documents'),
+  uploadDocument: (kind: DocumentKind, file: File) => apiUpload<MemberDocument>(`/profile/documents/${kind}`, file),
+  deleteDocument: (kind: DocumentKind) => api<void>(`/profile/documents/${kind}`, { method: 'DELETE' }),
+  myDocument: (kind: DocumentKind) => apiBlob(`/profile/documents/${kind}/file`),
+  memberDocuments: (messId: string, memberId: string) =>
+    api<MemberDocument[]>(`/messes/${messId}/members/${memberId}/documents`),
+  memberDocument: (messId: string, memberId: string, kind: DocumentKind) =>
+    apiBlob(`/messes/${messId}/members/${memberId}/documents/${kind}/file`),
 }

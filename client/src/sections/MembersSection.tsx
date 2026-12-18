@@ -3,10 +3,12 @@ import {
   Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, Typography,
 } from '@mui/material'
 import { useState } from 'react'
-import { messApi, profileApi } from '../api/endpoints'
+import { filesApi, messApi, profileApi } from '../api/endpoints'
 import type { Member } from '../api/types'
 import { approvalsChanged } from '../approvals'
+import { DocumentsCard } from '../components/DocumentsCard'
 import { MessCodeCard } from '../components/MessCodeCard'
+import { PhotoAvatar } from '../components/PhotoAvatar'
 import { useApp } from '../auth/AppContext'
 import { ProfileView } from '../components/ProfileView'
 import { localDate } from '../format'
@@ -158,7 +160,14 @@ function MemberDialog({ member, onClose }: { member: Member; onClose: () => void
 
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>{member.fullName}</DialogTitle>
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <PhotoAvatar
+          name={member.fullName}
+          load={() => filesApi.memberPhoto(messId!, member.memberId)}
+          sx={{ width: 48, height: 48, bgcolor: 'primary.main', fontWeight: 700 }}
+        />
+        {member.fullName}
+      </DialogTitle>
       <DialogContent>
         {error && <Alert severity="error">{error}</Alert>}
         {!data && !error && <LinearProgress />}
@@ -172,6 +181,19 @@ function MemberDialog({ member, onClose }: { member: Member; onClose: () => void
               <Chip size="small" variant="outlined" label={data.acceptedRulesVersion ? `Accepted rules v${data.acceptedRulesVersion}` : 'Rules not accepted'} />
             </Stack>
             {data.profile ? <ProfileView profile={data.profile} /> : <Typography color="text.secondary">No profile submitted.</Typography>}
+            {data.status === 'Active' && (
+              <Box>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                  Documents
+                </Typography>
+                <DocumentsCard
+                  view={{
+                    list: () => filesApi.memberDocuments(messId!, member.memberId),
+                    open: (kind) => filesApi.memberDocument(messId!, member.memberId, kind),
+                  }}
+                />
+              </Box>
+            )}
           </Stack>
         )}
       </DialogContent>
