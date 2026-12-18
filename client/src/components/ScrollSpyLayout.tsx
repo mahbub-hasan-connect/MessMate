@@ -5,7 +5,7 @@ import LogoutIcon from '@mui/icons-material/Logout'
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong'
 import RestaurantIcon from '@mui/icons-material/Restaurant'
 import {
-  AppBar, Box, Button, ButtonBase, Divider, Drawer, List, ListItemButton, ListItemIcon, ListItemText, ListSubheader,
+  AppBar, Avatar, Box, Button, ButtonBase, Divider, Drawer, List, ListItemButton, ListItemIcon, ListItemText, ListSubheader,
   Menu, MenuItem, Toolbar, Typography,
 } from '@mui/material'
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
@@ -14,8 +14,6 @@ import { useApp } from '../auth/AppContext'
 import { useLoad } from '../useLoad'
 import { useMess } from '../useMess'
 import { MonthPicker } from './MonthPicker'
-import { filesApi } from '../api/endpoints'
-import { PhotoAvatar } from './PhotoAvatar'
 import { NotificationBell, type NotificationTarget } from './NotificationBell'
 
 const DRAWER_WIDTH = 230
@@ -27,6 +25,15 @@ const firstName = (fullName: string) => fullName.trim().split(/\s+/)[0] ?? fullN
 
 /** Avatar colour per role, so the role is clear at a glance. */
 const ROLE_COLORS = { Manager: '#f59e0b', 'Co-host': '#8b5cf6', Member: '#10b981' } as const
+
+/** "Md. Mahbub Hasan" → "MH": first letters of the first and last name. */
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter((p) => /[A-Za-z0-9]/.test(p.replace(/\./g, '')) && !p.endsWith('.'))
+  const words = parts.length > 0 ? parts : name.trim().split(/\s+/)
+  const first = words[0]?.[0] ?? '?'
+  const last = words.length > 1 ? words[words.length - 1][0] : ''
+  return (first + last).toUpperCase()
+}
 
 export interface PageSection {
   id: string
@@ -180,12 +187,9 @@ export function ScrollSpyLayout({ views }: { views: AccountViews }) {
               aria-haspopup="menu"
               sx={{ display: 'flex', alignItems: 'center', gap: 1.25, borderRadius: 2, px: 0.5, py: 0.25, textAlign: 'left', flexShrink: 0 }}
             >
-              <PhotoAvatar
-                name={profile.fullName}
-                load={filesApi.myPhoto}
-                mine
-                sx={{ width: 38, height: 38, fontSize: 15, fontWeight: 700, bgcolor: ROLE_COLORS[role], border: '2px solid rgba(255,255,255,0.9)' }}
-              />
+              <Avatar sx={{ width: 38, height: 38, fontSize: 15, fontWeight: 700, bgcolor: ROLE_COLORS[role], border: '2px solid rgba(255,255,255,0.9)' }}>
+                {initials(profile.fullName)}
+              </Avatar>
               <Box sx={{ display: { xs: 'none', lg: 'flex' }, flexDirection: 'column', lineHeight: 1.15 }}>
                 <Typography variant="body2" sx={{ fontWeight: 700, maxWidth: 220, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={profile.fullName}>
                   {firstName(profile.fullName)}

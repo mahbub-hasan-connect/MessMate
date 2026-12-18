@@ -315,15 +315,3 @@ export interface Dashboard {
   dailyBazar: { date: string; amount: number }[]
   members: MemberSettlementRow[]
 }
-
-/** Identity documents a member can upload. */
-export const DOCUMENT_KINDS = ['Nid', 'BirthCertificate', 'Passport'] as const
-export type DocumentKind = (typeof DOCUMENT_KINDS)[number]
-
-export interface MemberDocument {
-  kind: DocumentKind
-  fileName: string
-  contentType: string
-  sizeBytes: number
-  uploadedAtUtc: string
-}
