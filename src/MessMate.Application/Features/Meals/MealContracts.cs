@@ -17,12 +17,12 @@ public sealed record SetMealsRequest(
     Guid? MemberId,
     DateOnly From,
     DateOnly To,
-    [Range(0, 10)] int Count);
+    [Range(0, 10)] decimal Count);
 
 /// <summary>One row of the daily entry sheet.</summary>
 /// <param name="MemberId">The member.</param>
 /// <param name="Count">Meals that day (0–10).</param>
-public sealed record DayMealEntry(Guid MemberId, [Range(0, 10)] int Count);
+public sealed record DayMealEntry(Guid MemberId, [Range(0, 10)] decimal Count);
 
 /// <summary>Sets several members' meal counts for one day in one save (the daily entry sheet).</summary>
 /// <param name="Date">The day (local date), e.g. "2026-12-12".</param>
@@ -33,7 +33,7 @@ public sealed record SetDayMealsRequest(DateOnly Date, [Required] IReadOnlyList<
 /// <param name="MemberId">The member.</param>
 /// <param name="Count">Meals that day.</param>
 /// <param name="IsCustom">Always true after saving: the count was entered by hand.</param>
-public sealed record MemberDayMealsResponse(Guid MemberId, int Count, bool IsCustom);
+public sealed record MemberDayMealsResponse(Guid MemberId, decimal Count, bool IsCustom);
 
 /// <summary>One member's meals on one day.</summary>
 /// <param name="Date">The day.</param>
@@ -41,7 +41,7 @@ public sealed record MemberDayMealsResponse(Guid MemberId, int Count, bool IsCus
 /// <param name="IsCustom">True when someone entered the count; false when it is the mess's auto count.</param>
 public sealed record DayMealsResponse(
     DateOnly Date,
-    int Count,
+    decimal Count,
     bool IsCustom);
 
 /// <summary>
@@ -51,8 +51,8 @@ public sealed record DayMealsResponse(
 public sealed record MemberMealsRow(
     Guid MemberId,
     string FullName,
-    int TotalMeals,
-    int MealsToDate,
+    decimal TotalMeals,
+    decimal MealsToDate,
     IReadOnlyList<DayMealsResponse> Days);
 
 /// <summary>
@@ -63,6 +63,6 @@ public sealed record MealBoardResponse(
     int Year,
     int Month,
     MonthStatus Status,
-    int TotalMeals,
-    int MealsToDate,
+    decimal TotalMeals,
+    decimal MealsToDate,
     IReadOnlyList<MemberMealsRow> Members);

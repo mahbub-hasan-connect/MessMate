@@ -28,6 +28,22 @@ public sealed class SettlementCalculatorTests
     }
 
     [Fact]
+    public void HalfMeals_CountInTheMealRate()
+    {
+        // 1000 ÷ (2.5 + 1.5 = 4 meals) = 250 per meal; A eats 2.5 → 625
+        var result = SettlementCalculator.Calculate(1000m,
+        [
+            new MemberUsage(A, 2.5m, 700m),
+            new MemberUsage(B, 1.5m, 300m),
+        ]);
+
+        Assert.Equal(4m, result.TotalMeals);
+        Assert.Equal(250m, result.MealRate);
+        Assert.Equal(625m, result.Members.Single(m => m.MemberId == A).MealCost);
+        Assert.Equal(75m, result.Members.Single(m => m.MemberId == A).Balance);
+    }
+
+    [Fact]
     public void Balance_IsDepositMinusMealCost()
     {
         var result = SettlementCalculator.Calculate(6000m,

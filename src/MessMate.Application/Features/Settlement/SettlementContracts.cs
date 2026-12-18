@@ -19,7 +19,7 @@ public sealed record CloseMonthRequest(int Year, int Month);
 public sealed record MemberSettlementRow(
     Guid MemberId,
     string FullName,
-    int Meals,
+    decimal Meals,
     decimal MealCost,
     decimal Deposit,
     decimal Balance);
@@ -46,7 +46,7 @@ public sealed record SettlementResponse(
     decimal TotalBazar,
     decimal PendingBazar,
     int PendingBazarCount,
-    int TotalMeals,
+    decimal TotalMeals,
     decimal MealRate,
     decimal TotalDeposits,
     decimal CashInHand,

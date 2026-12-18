@@ -32,23 +32,28 @@ public sealed class MealEntry : BaseEntity
     /// <summary>The day (local date in the mess).</summary>
     public DateOnly Date { get; private set; }
 
-    /// <summary>Number of meals that day (0 to <see cref="MaxMealsPerDay"/>).</summary>
-    public int Count { get; private set; }
+    /// <summary>Number of meals that day (0 to <see cref="MaxMealsPerDay"/>, in steps of 0.5, e.g. 1.5).</summary>
+    public decimal Count { get; private set; }
 
     /// <summary>Checks a meal count is in range and returns it, so calls can be chained.</summary>
-    /// <exception cref="DomainException">When the count is below 0 or above <see cref="MaxMealsPerDay"/>.</exception>
-    public static int EnsureValidCount(int count)
+    /// <exception cref="DomainException">When the count is below 0, above <see cref="MaxMealsPerDay"/> or not a whole or half meal.</exception>
+    public static decimal EnsureValidCount(decimal count)
     {
         if (count is < 0 or > MaxMealsPerDay)
         {
             throw new DomainException($"Meals per day must be between 0 and {MaxMealsPerDay}.");
         }
 
+        if (count * 2 != decimal.Truncate(count * 2))
+        {
+            throw new DomainException("Meals per day can be whole or half meals only, e.g. 1, 1.5 or 2.");
+        }
+
         return count;
     }
 
     /// <summary>Records a member's meal count for a day in an open month.</summary>
-    public static MealEntry Create(Guid messMemberId, MonthPeriod month, DateOnly date, int count)
+    public static MealEntry Create(Guid messMemberId, MonthPeriod month, DateOnly date, decimal count)
     {
         ArgumentNullException.ThrowIfNull(month);
         month.EnsureOpen();
@@ -69,7 +74,7 @@ public sealed class MealEntry : BaseEntity
     }
 
     /// <summary>Changes the day's meal count. The month must still be open.</summary>
-    public void Change(MonthPeriod month, int count)
+    public void Change(MonthPeriod month, decimal count)
     {
         ArgumentNullException.ThrowIfNull(month);
 

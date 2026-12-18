@@ -113,7 +113,7 @@ public sealed class DashboardService(
     }
 
     /// <summary>Today's meals for everyone (the cook's count), or for one member only.</summary>
-    private async Task<int?> MealsTodayAsync(
+    private async Task<decimal?> MealsTodayAsync(
         Guid userId,
         Guid messId,
         int year,

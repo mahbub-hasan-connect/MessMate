@@ -113,7 +113,7 @@ public sealed class Mess : BaseEntity
         }
 
         var validThreshold = Guard.NotNegative(lowBalanceThreshold, "Low-balance threshold");
-        var validAutoMeals = MealEntry.EnsureValidCount(autoMealsPerDay);
+        var validAutoMeals = (int)MealEntry.EnsureValidCount(autoMealsPerDay);
 
         MealCutoffTime = mealCutoffTime;
         RentNoticeDay = rentNoticeDay;

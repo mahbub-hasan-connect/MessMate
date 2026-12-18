@@ -6,7 +6,7 @@ namespace MessMate.Domain.Services;
 /// <param name="MemberId">The member.</param>
 /// <param name="Meals">Meals eaten.</param>
 /// <param name="Deposit">Money given to the meal fund.</param>
-public sealed record MemberUsage(Guid MemberId, int Meals, decimal Deposit);
+public sealed record MemberUsage(Guid MemberId, decimal Meals, decimal Deposit);
 
 /// <summary>One member's result.</summary>
 /// <param name="MemberId">The member.</param>
@@ -14,7 +14,7 @@ public sealed record MemberUsage(Guid MemberId, int Meals, decimal Deposit);
 /// <param name="MealCost">Meals × meal rate, rounded to 2 decimals.</param>
 /// <param name="Deposit">Money given to the meal fund.</param>
 /// <param name="Balance">Deposit − meal cost. Positive: the mess owes the member. Negative: the member owes the mess.</param>
-public sealed record MemberSettlement(Guid MemberId, int Meals, decimal MealCost, decimal Deposit, decimal Balance);
+public sealed record MemberSettlement(Guid MemberId, decimal Meals, decimal MealCost, decimal Deposit, decimal Balance);
 
 /// <summary>The whole month's result.</summary>
 /// <param name="TotalBazar">Approved bazar cost of the month.</param>
@@ -23,7 +23,7 @@ public sealed record MemberSettlement(Guid MemberId, int Meals, decimal MealCost
 /// <param name="Members">One row per member.</param>
 public sealed record SettlementResult(
     decimal TotalBazar,
-    int TotalMeals,
+    decimal TotalMeals,
     decimal MealRate,
     IReadOnlyList<MemberSettlement> Members);
 

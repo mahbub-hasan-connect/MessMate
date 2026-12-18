@@ -89,7 +89,7 @@ function SheetForDate({ date, onSaved }: { date: string; onSaved: () => Promise<
                     type="number"
                     value={drafts[member.memberId] ?? day.count}
                     onChange={(e) => setDrafts({ ...drafts, [member.memberId]: Number(e.target.value) })}
-                    slotProps={{ htmlInput: { min: 0, max: 10, 'aria-label': `Meals for ${member.fullName}` } }}
+                    slotProps={{ htmlInput: { min: 0, max: 10, step: 0.5, 'aria-label': `Meals for ${member.fullName}` } }}
                     sx={{ width: 100 }}
                   />
                 ) : (

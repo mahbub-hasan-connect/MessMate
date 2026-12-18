@@ -51,6 +51,32 @@ public sealed class MealDomainTests
             () => MealEntry.Create(Guid.NewGuid(), month, new DateOnly(2026, 11, 24), count));
     }
 
+    [Theory]
+    [InlineData("0.5")]
+    [InlineData("1.5")]
+    [InlineData("9.5")]
+    public void MealEntry_HalfMeal_IsStored(string count)
+    {
+        var month = MonthPeriod.Open(Guid.NewGuid(), 2026, 11);
+        var value = decimal.Parse(count, System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(value, MealEntry.Create(Guid.NewGuid(), month, new DateOnly(2026, 11, 24), value).Count);
+    }
+
+    [Theory]
+    [InlineData("1.25")]
+    [InlineData("0.3")]
+    [InlineData("2.75")]
+    public void MealEntry_NotWholeOrHalf_Throws(string count)
+    {
+        var month = MonthPeriod.Open(Guid.NewGuid(), 2026, 11);
+        var value = decimal.Parse(count, System.Globalization.CultureInfo.InvariantCulture);
+
+        var error = Assert.Throws<DomainException>(
+            () => MealEntry.Create(Guid.NewGuid(), month, new DateOnly(2026, 11, 24), value));
+        Assert.Contains("half meals", error.Message);
+    }
+
     [Fact]
     public void MealEntry_DateOutsideMonth_Throws()
     {

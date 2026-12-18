@@ -92,7 +92,7 @@ public sealed class MealService(
         string targetName,
         MealEntry? entry,
         DateOnly date,
-        int count,
+        decimal count,
         DateTime nowUtc)
     {
         string before;
@@ -160,7 +160,7 @@ public sealed class MealService(
         EnsureValidRange(date, date, DateOnly.FromDateTime(nowLocal));
 
         // Check every row first, so nothing is saved when one row is not allowed.
-        var rows = new List<(MessMember Target, int Count)>();
+        var rows = new List<(MessMember Target, decimal Count)>();
         foreach (var row in entries)
         {
             var target = mess.GetMember(row.MemberId);

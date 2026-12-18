@@ -105,7 +105,7 @@ export function MealsPage() {
               label="Meals per day"
               value={form.count}
               onChange={(e) => setForm({ ...form, count: Number(e.target.value) })}
-              slotProps={{ htmlInput: { min: 0, max: 10 } }}
+              slotProps={{ htmlInput: { min: 0, max: 10, step: 0.5 } }}
               sx={{ width: 130 }}
             />
             <Button variant="contained" onClick={save}>
@@ -145,7 +145,7 @@ export function MealsPage() {
             Meal board · {board.mealsToDate} meals up to today
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            Bold = entered count, grey = auto count. Days after today are not counted yet (–).
+            Bold = entered count, grey = auto count. Half meals like 1.5 are fine. Days after today are not counted yet (–).
           </Typography>
           <Box sx={{ overflowX: 'auto' }}>
             <Table size="small">

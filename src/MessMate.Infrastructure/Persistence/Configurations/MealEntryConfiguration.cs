@@ -13,6 +13,9 @@ internal sealed class MealEntryConfiguration : IEntityTypeConfiguration<MealEntr
         builder.ToTable("MealEntries");
         builder.HasKey(e => e.Id);
 
+        // Whole or half meals (e.g. 1.5), at most 10 a day.
+        builder.Property(e => e.Count).HasPrecision(4, 1);
+
         // One row per member per day.
         builder.HasIndex(e => new { e.MessMemberId, e.Date }).IsUnique();
 

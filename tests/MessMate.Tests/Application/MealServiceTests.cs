@@ -81,7 +81,7 @@ public sealed class MealServiceTests
         return board.Members.Single(m => m.MemberId == memberId).Days.Single(d => d.Date == date);
     }
 
-    private async Task<int> DayTotalAsync(Guid memberId, DateOnly date) => (await DayAsync(memberId, date)).Count;
+    private async Task<decimal> DayTotalAsync(Guid memberId, DateOnly date) => (await DayAsync(memberId, date)).Count;
 
     // ------------------------------------------------------------------ Self-service and cut-off
 
@@ -204,7 +204,7 @@ public sealed class MealServiceTests
         return application.MemberId;
     }
 
-    private static SetDayMealsRequest Day(DateOnly date, params (Guid MemberId, int Count)[] rows) =>
+    private static SetDayMealsRequest Day(DateOnly date, params (Guid MemberId, decimal Count)[] rows) =>
         new(date, rows.Select(r => new DayMealEntry(r.MemberId, r.Count)).ToList());
 
     [Fact]
@@ -221,6 +221,19 @@ public sealed class MealServiceTests
         Assert.Equal(3, await DayTotalAsync(_aliceMemberId, Today));
         Assert.Equal(new DayMealsResponse(Today, 0, IsCustom: true), await DayAsync(bobMemberId, Today));
         Assert.Equal(3, _audit.Entries.Count(e => e.Action == "MealsChanged"));
+    }
+
+    [Fact]
+    public async Task Manager_SavesHalfMeals_AndTheBoardAddsThemUp()
+    {
+        await SetUpMessAsync();
+
+        await _mealService.SetDayAsync(
+            _managerId, _messId, Day(Today, (_managerMemberId, 1.5m), (_aliceMemberId, 2.5m)));
+
+        Assert.Equal(1.5m, await DayTotalAsync(_managerMemberId, Today));
+        var board = await _mealService.GetBoardAsync(_managerId, _messId, Today.Year, Today.Month);
+        Assert.Equal(4m, board.Members.Sum(m => m.Days.Single(d => d.Date == Today).Count));
     }
 
     [Fact]

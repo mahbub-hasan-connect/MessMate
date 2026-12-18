@@ -35,7 +35,7 @@ public sealed record MyDashboardResponse(
     MonthStatus Status,
     MemberRole Role,
     decimal MealRate,
-    int Meals,
+    decimal Meals,
     decimal MealCost,
     decimal Deposit,
     decimal MealBalance,
@@ -46,7 +46,7 @@ public sealed record MyDashboardResponse(
     decimal BillsDue,
     BillPaymentStatus BillsStatus,
     decimal NetBalance,
-    int? MyMealsToday);
+    decimal? MyMealsToday);
 
 /// <summary>Approved bazar spending of one category.</summary>
 /// <param name="Category">Item category.</param>
@@ -87,10 +87,10 @@ public sealed record DashboardResponse(
     decimal MealRate,
     decimal TotalBazar,
     int PendingBazarCount,
-    int TotalMeals,
+    decimal TotalMeals,
     decimal TotalDeposits,
     decimal CashInHand,
-    int? MealsToday,
+    decimal? MealsToday,
     IReadOnlyList<CategorySpend> BazarByCategory,
     IReadOnlyList<ItemSpend> BazarByItem,
     IReadOnlyList<DailySpend> DailyBazar,
