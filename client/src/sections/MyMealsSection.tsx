@@ -36,7 +36,7 @@ export function MyMealsSection() {
       <Typography color="text.secondary">
         {me ? (
           <>
-            <b>{me.mealsToDate}</b> meals so far this month ({me.totalMeals} by the end of the month at the current counts).
+            <b>{me.mealsToDate}</b> meals this month up to today.
           </>
         ) : (
           'You did not live in the mess this month.'
@@ -59,8 +59,8 @@ export function MyMealsSection() {
                 <Typography variant="caption" color="text.secondary">
                   {new Date(`${d.date}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', weekday: 'short' })}
                 </Typography>
-                <Typography variant="h6" sx={{ fontWeight: d.isCustom ? 700 : 400, color: d.isCustom ? undefined : 'text.secondary' }}>
-                  {d.count}
+                <Typography variant="h6" sx={{ fontWeight: d.isCustom && d.date <= today ? 700 : 400, color: d.isCustom && d.date <= today ? undefined : 'text.secondary' }}>
+                  {d.date > today ? '–' : d.count}
                 </Typography>
               </CardContent>
             </Card>
@@ -68,7 +68,7 @@ export function MyMealsSection() {
         </Box>
       )}
       <Typography variant="caption" color="text.secondary">
-        Bold = entered count, grey = the mess's auto count.
+        Bold = entered count, grey = the mess's auto count. Days after today are not counted yet (–).
       </Typography>
 
       <Card variant="outlined">

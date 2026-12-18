@@ -2,7 +2,7 @@ import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined'
 import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined'
 import {
   Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Link, Stack, TextField,
-  Typography,
+  ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -17,6 +17,11 @@ import { DEFAULT_TERMS } from '../defaultTerms'
 const JOIN_CODE_LENGTH = 8
 
 type Role = 'manager' | 'member'
+
+/** The chosen half of the Manager / Member switch is filled with the main colour. */
+const SELECTED_SX = {
+  '&.Mui-selected, &.Mui-selected:hover': { bgcolor: 'primary.main', color: 'primary.contrastText' },
+}
 
 /**
  * One-step registration: account, personal details and the mess, all in one form. A manager
@@ -103,30 +108,34 @@ export function SignUpPage() {
           <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
             I am signing up as
           </Typography>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-            {(
-              [
-                { value: 'manager', label: 'Join as Manager', hint: 'I start a new mess', icon: <ManageAccountsOutlinedIcon /> },
-                { value: 'member', label: 'Join as Member', hint: 'I have a mess code', icon: <GroupsOutlinedIcon /> },
-              ] as const
-            ).map((option) => (
-              <Button
-                key={option.value}
-                fullWidth
-                size="large"
-                variant={role === option.value ? 'contained' : 'outlined'}
-                startIcon={option.icon}
-                onClick={() => changeRole(option.value)}
-                aria-pressed={role === option.value}
-                sx={{ py: 1.25, borderRadius: 2, textTransform: 'none', flexDirection: 'column', alignItems: 'center' }}
-              >
-                <Typography sx={{ fontWeight: 700 }}>{option.label}</Typography>
-                <Typography variant="caption" sx={{ opacity: 0.8 }}>
-                  {option.hint}
-                </Typography>
-              </Button>
-            ))}
-          </Stack>
+          {/* One segmented button: pick Manager or Member. */}
+          <ToggleButtonGroup
+            exclusive
+            fullWidth
+            color="primary"
+            value={role}
+            onChange={(_, value: Role | null) => value && changeRole(value)}
+            aria-label="Sign up as"
+            sx={{
+              p: 0.5,
+              gap: 0.5,
+              borderRadius: 99,
+              bgcolor: 'action.hover',
+              '& .MuiToggleButtonGroup-grouped': { border: 0, borderRadius: '99px !important', textTransform: 'none', fontWeight: 700, py: 1 },
+            }}
+          >
+            <ToggleButton value="manager" sx={SELECTED_SX}>
+              <ManageAccountsOutlinedIcon fontSize="small" sx={{ mr: 1 }} />
+              Join as Manager
+            </ToggleButton>
+            <ToggleButton value="member" sx={SELECTED_SX}>
+              <GroupsOutlinedIcon fontSize="small" sx={{ mr: 1 }} />
+              Join as Member
+            </ToggleButton>
+          </ToggleButtonGroup>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1, textAlign: 'center' }}>
+            {role === 'manager' ? 'You start a new mess and manage it.' : 'You join a mess with the code your manager gave you.'}
+          </Typography>
         </Box>
 
         <Box>

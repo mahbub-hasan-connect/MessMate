@@ -59,6 +59,12 @@ export function MealsPage() {
 
   const days = board.members[0]?.days.length ? Array.from({ length: new Date(year, month, 0).getDate() }, (_, i) => i + 1) : []
 
+  // Only days up to today count: later days of the current month have not been eaten yet.
+  const today = todayIso()
+  const shownMonth = `${year}-${String(month).padStart(2, '0')}`
+  const isCurrentMonth = today.slice(0, 7) === shownMonth
+  const lastCountedDay = shownMonth > today.slice(0, 7) ? 0 : isCurrentMonth ? Number(today.slice(8)) : 31
+
   // Meals of the whole mess on each day of the month (entered and auto counts).
   const dayTotals = new Map<number, number>()
   for (const member of board.members) {
@@ -136,10 +142,10 @@ export function MealsPage() {
       <Card variant="outlined">
         <CardContent>
           <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-            Meal board · {board.mealsToDate} meals so far ({board.totalMeals} for the whole month)
+            Meal board · {board.mealsToDate} meals up to today
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            Bold = entered count, grey = auto count.
+            Bold = entered count, grey = auto count. Days after today are not counted yet (–).
           </Typography>
           <Box sx={{ overflowX: 'auto' }}>
             <Table size="small">
@@ -151,7 +157,7 @@ export function MealsPage() {
                       {day}
                     </TableCell>
                   ))}
-                  <TableCell align="right">So far</TableCell>
+                  <TableCell align="right">Total</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -162,18 +168,20 @@ export function MealsPage() {
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{member.fullName}</TableCell>
                       {days.map((day) => {
                         const d = byDay.get(day)
+                        const future = day > lastCountedDay
                         return (
                           <TableCell
                             key={day}
                             align="center"
-                            title={!d ? 'Not living here' : d.isCustom ? 'Entered count' : 'Auto count'}
+                            title={!d ? 'Not living here' : future ? 'Not counted yet' : d.isCustom ? 'Entered count' : 'Auto count'}
                             sx={{
                               px: 0.5,
-                              color: !d || !d.isCustom ? 'text.disabled' : undefined,
-                              fontWeight: d?.isCustom ? 700 : undefined,
+                              color: !d || future || !d.isCustom ? 'text.disabled' : undefined,
+                              fontWeight: d?.isCustom && !future ? 700 : undefined,
+                              bgcolor: day === lastCountedDay && isCurrentMonth ? 'action.selected' : undefined,
                             }}
                           >
-                            {d ? d.count : '·'}
+                            {!d ? '·' : future ? '–' : d.count}
                           </TableCell>
                         )
                       })}
@@ -188,7 +196,7 @@ export function MealsPage() {
                   <TableCell>Total</TableCell>
                   {days.map((day) => (
                     <TableCell key={day} align="center" sx={{ px: 0.5 }}>
-                      {dayTotals.get(day) ?? 0}
+                      {day > lastCountedDay ? '–' : (dayTotals.get(day) ?? 0)}
                     </TableCell>
                   ))}
                   <TableCell align="right">{board.mealsToDate}</TableCell>
