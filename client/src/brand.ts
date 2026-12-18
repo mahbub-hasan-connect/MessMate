@@ -6,3 +6,6 @@ export const BRAND_INK = '#0f2a4a'
 
 /** The app's main colour (theme primary): buttons, tabs, charts. */
 export const BRAND_BLUE = '#1d6fd8'
+
+/** Azure gradient for the main buttons and the logo badge on the signed-out pages. */
+export const BRAND_BUTTON_GRADIENT = 'linear-gradient(135deg, #1d6fd8 0%, #0ea5e9 100%)'
