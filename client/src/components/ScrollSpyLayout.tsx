@@ -1,4 +1,5 @@
 import AccountCircleIcon from '@mui/icons-material/AccountCircle'
+import GroupIcon from '@mui/icons-material/Group'
 import HomeWorkOutlinedIcon from '@mui/icons-material/HomeWorkOutlined'
 import LogoutIcon from '@mui/icons-material/Logout'
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong'
@@ -39,42 +40,51 @@ export interface PageSection {
   group?: string
 }
 
-/** The three separate pages: the meal account, the rent & bills account, and my profile (plus members for the manager). */
-export type AccountView = 'meal' | 'rent' | 'profile'
+/** The separate pages: the meal account, the rent & bills account, members (manager only) and my profile. */
+export type AccountView = 'meal' | 'rent' | 'members' | 'profile'
 
-export type AccountViews = Record<AccountView, PageSection[]>
+/** The sections of each page. A page without sections (members, for everyone but the manager) has no top-bar button. */
+export type AccountViews = Record<'meal' | 'rent' | 'profile', PageSection[]> & { members?: PageSection[] }
 
 const VIEW_KEY = 'messmate.view'
 
-const savedView = (): AccountView => {
-  const value = sessionStorage.getItem(VIEW_KEY)
-  return value === 'rent' || value === 'profile' ? value : 'meal'
+const VIEW_TITLES: Record<AccountView, string> = {
+  meal: 'Meal account',
+  rent: 'Rent & bills account',
+  members: 'Members',
+  profile: 'Profile',
+}
+
+const savedView = (views: AccountViews): AccountView => {
+  const value = sessionStorage.getItem(VIEW_KEY) as AccountView | null
+  return value && value in VIEW_TITLES && views[value] ? value : 'meal'
 }
 
 /**
  * The signed-in app. Two buttons in the top bar switch between the meal account and the rent &
  * bills account, which work like separate pages: the sidebar and the page show only that
- * account's sections. My profile opens from the avatar menu. Within a page, every section is
+ * account's sections. The manager also gets a Members button (everyone's registration details).
+ * My profile opens from the avatar menu. Within a page, every section is
  * stacked; the sidebar highlights the one being read while scrolling, and a click scrolls to it.
  */
 export function ScrollSpyLayout({ views }: { views: AccountViews }) {
   const { signOut } = useApp()
   const { mess, isManager, isCoHost } = useMess()
   const { data: profile } = useLoad(() => profileApi.get(), [])
-  const [view, setView] = useState<AccountView>(savedView)
-  const sections = views[view]
-  const [active, setActive] = useState(sections[0]?.id)
+  const [view, setView] = useState<AccountView>(() => savedView(views))
+  const sections = views[view] ?? views.meal
+  const [active, setActive] = useState<string | undefined>(sections[0]?.id)
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
 
   const openView = (next: AccountView) => {
     setMenuAnchor(null)
     sessionStorage.setItem(VIEW_KEY, next)
     setView(next)
-    setActive(views[next][0]?.id)
+    setActive(views[next]?.[0]?.id)
     window.scrollTo({ top: 0 })
   }
 
-  const accountButton = (value: 'meal' | 'rent', label: string, short: string, icon: ReactNode) => (
+  const accountButton = (value: AccountView, label: string, short: string, icon: ReactNode) => (
     <Button
       onClick={() => openView(value)}
       startIcon={icon}
@@ -149,6 +159,7 @@ export function ScrollSpyLayout({ views }: { views: AccountViews }) {
           <Box sx={{ display: 'flex', gap: 0.5, p: 0.5, borderRadius: 99, bgcolor: 'rgba(255,255,255,0.14)' }} role="group" aria-label="Account">
             {accountButton('meal', 'Meal account', 'Meal', <RestaurantIcon fontSize="small" />)}
             {accountButton('rent', 'Rent & bills account', 'Rent & bills', <ReceiptLongIcon fontSize="small" />)}
+            {views.members && accountButton('members', 'Members', 'Members', <GroupIcon fontSize="small" />)}
           </Box>
           <Box sx={{ flexGrow: 1 }} />
           {/* Right: month, who is signed in, sign out. */}
@@ -182,7 +193,7 @@ export function ScrollSpyLayout({ views }: { views: AccountViews }) {
               <ListItemIcon>
                 <AccountCircleIcon fontSize="small" />
               </ListItemIcon>
-              {isManager ? 'My profile & members' : 'My profile'}
+              My profile
             </MenuItem>
             <MenuItem
               onClick={() => {
@@ -204,7 +215,7 @@ export function ScrollSpyLayout({ views }: { views: AccountViews }) {
       >
         <Toolbar />
         <Typography variant="overline" sx={{ px: 2, pt: 2, color: 'text.secondary', fontWeight: 700 }}>
-          {view === 'meal' ? 'Meal account' : view === 'rent' ? 'Rent & bills account' : 'Profile'}
+          {VIEW_TITLES[view]}
         </Typography>
         <List component="nav" aria-label="Sections" sx={{ pt: 0 }}>
           {sections.map((section, i) => (

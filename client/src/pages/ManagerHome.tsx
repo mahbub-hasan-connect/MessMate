@@ -24,7 +24,8 @@ import { MealsPage } from './MealsPage'
 
 /**
  * The manager's pages: the meal account and the rent & bills account are separate (switched in the
- * top bar); members, the rules new members agree to, and my profile open from the avatar menu.
+ * top bar), and so is Members (each member's registration details and the terms new members agree to).
+ * My profile opens from the avatar menu.
  */
 export function ManagerHome() {
   const views = useMemo<AccountViews>(
@@ -41,7 +42,7 @@ export function ManagerHome() {
         { id: 'rent-deposits', label: 'Rent & bills deposits', icon: <AccountBalanceWalletIcon />, content: <RentDepositsSection /> },
         { id: 'my-rent', label: 'My rent & bills', icon: <PersonIcon />, content: <MyBillsSection /> },
       ],
-      profile: [
+      members: [
         {
           id: 'members',
           label: 'Members',
@@ -58,6 +59,8 @@ export function ManagerHome() {
             </Stack>
           ),
         },
+      ],
+      profile: [
         { id: 'my-profile', label: 'My profile', icon: <AccountCircleIcon />, content: <MyProfileSection /> },
       ],
     }),
