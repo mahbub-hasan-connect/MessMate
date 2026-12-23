@@ -36,6 +36,18 @@ with the meal money.
 | Privacy | Members see the shared meal account only. Personal details, rent and bill shares are returned only to the member themselves and the manager; the API answers 403 otherwise. Profile changes by a member wait for the manager's approval |
 | Audit log | Every change to meals, bazar, deposits, bills and month closing is recorded (who, when, before, after) |
 
+## Screenshots
+
+Demo data, manager view.
+
+**Meals**: daily entry, a range of days for one member, and the month board.
+
+![Meals](docs/screenshots/meals.png)
+
+**Bazar**: shopping memos with items, waiting for approval or approved.
+
+![Bazar](docs/screenshots/bazar.png)
+
 ## Architecture
 
 Clean Architecture: dependencies point inward only.
