@@ -1,0 +1,11 @@
+.git
+.vs
+.local
+docs
+tests
+artifacts
+**/bin
+**/obj
+**/node_modules
+**/App_Data
+client/dist

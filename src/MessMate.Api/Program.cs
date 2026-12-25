@@ -8,6 +8,7 @@ using MessMate.Application;
 using MessMate.Infrastructure;
 using MessMate.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -73,7 +74,20 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
 });
 
+// Behind a host's proxy every request seems to come from the proxy. The host can name the header that
+// carries the visitor's own address, so the limit above counts each visitor separately.
+if (builder.Configuration["ForwardedHeaders:ClientIpHeader"] is { Length: > 0 } clientIpHeader)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options => options.ForwardedForHeaderName = clientIpHeader);
+}
+
 var app = builder.Build();
+
+// On a host there is no one to run "dotnet ef database update", so the app can do it when it starts.
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    await app.Services.MigrateDatabaseAsync();
+}
 
 // ---- HTTP pipeline (order matters) -------------------------------------------
 app.UseExceptionHandler();
@@ -91,9 +105,19 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// On a host the built React app sits in wwwroot, so one address serves both. In development the
+// folder does not exist and Vite serves the client.
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.MapControllers();
+
+// Addresses of the React app (such as /join/CODE) open index.html; an unknown API address stays a 404.
+app.MapFallback("/api/{**path}", () => Results.NotFound());
+app.MapFallbackToFile("index.html");
 
 app.Run();
