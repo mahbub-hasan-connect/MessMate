@@ -22,6 +22,7 @@
     <ProjectReference Include="..\..\src\MessMate.Application\MessMate.Application.csproj" />
     <ProjectReference Include="..\..\src\MessMate.Domain\MessMate.Domain.csproj" />
     <ProjectReference Include="..\..\src\MessMate.Infrastructure\MessMate.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\tools\MessMate.DemoData\MessMate.DemoData.csproj" />
   </ItemGroup>
 
 </Project>

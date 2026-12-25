@@ -62,6 +62,8 @@ src/
 └── MessMate.Api             ASP.NET Core Web API controllers, ProblemDetails error handling, OpenAPI + Swagger UI.
 tests/
 └── MessMate.Tests           xUnit tests for domain rules and services (in-memory fake repositories + fixed clock).
+tools/
+└── MessMate.DemoData        Local-only program that fills a developer's database with demo messes.
 client/                      React + TypeScript + MUI frontend (Vite).
 ```
 
@@ -103,6 +105,11 @@ dotnet ef database update -p MessMate.Infrastructure -s MessMate.Api
 **Shortcut for steps 2–4 on Windows:** `powershell -ExecutionPolicy Bypass -File .\start.ps1` updates the
 database, then opens the API and the frontend in two windows of their own and opens the browser.
 `.\stop.ps1` stops both.
+
+**Demo data (optional):** `powershell -ExecutionPolicy Bypass -File .\demo-data.ps1` adds three made-up messes and
+17 logins that cover every state the app has (paid / partly paid / due rent, low balance, pending and rejected bazar,
+join requests, co-hosts, closed months...), and prints the logins. Your own data is not touched; `-Remove` deletes only
+the demo data. It runs only against a database on your own computer and is not part of the published app.
 
 **3. API** (Swagger UI at http://localhost:5161/swagger)
 
