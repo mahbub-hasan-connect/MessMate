@@ -3,11 +3,13 @@ import { useState } from 'react'
 import { profileApi } from '../api/endpoints'
 import { approvalsChanged } from '../approvals'
 import { useApp } from '../auth/AppContext'
+import { MyDocuments } from '../components/DocumentList'
 import { MessCodeCard } from '../components/MessCodeCard'
 import { ProfileFields } from '../components/ProfileFields'
 import { fromProfile, phonesValid, toProfileRequest, type ProfileForm } from '../components/profileForm'
 import { ProfileView } from '../components/ProfileView'
 import { localDate } from '../format'
+import { Panel } from '../shell/ui'
 import { useLoad } from '../useLoad'
 import { useMess } from '../useMess'
 
@@ -82,6 +84,9 @@ export function MyProfileSection() {
           </Typography>
         </CardContent>
       </Card>
+      <Panel title="My Documents">
+        <MyDocuments />
+      </Panel>
     </Stack>
   )
 }

@@ -33,7 +33,8 @@ with the meal money.
 | Bills | Flat rent, gas, electricity, water, internet, cook, Eid bonus, and any bill the manager names (Cleaning, Security...). A totals board, then a member board: each bill splits equally by default, or with **custom amounts** for some members (e.g. the master bedroom) while the rest split the remainder. Payments per member with Paid / Partly paid / Due, "mark paid", and copying last month's bills |
 | Settlement | Meal rate, each member's cost and balance (running estimate while the month is open), closing a finished month locks its records |
 | Dashboards | One scrolling page per account with a sidebar that highlights the section on screen. Meal dashboard for everyone (meal rate, total meals, expense, total meal deposit, net balance, members' meal balances, then spending by date and by item with % per item); each member has a "My meal account" and a "My rent & bills" board |
-| Privacy | Members see the shared meal account only. Personal details, rent and bill shares are returned only to the member themselves and the manager; the API answers 403 otherwise. Profile changes by a member wait for the manager's approval |
+| Documents | On their profile a member can upload an NID card, birth certificate, job ID card and student ID card (all optional; JPG, PNG or PDF, up to 5 MB each). Only the member and the manager can open them. Files are kept outside the web folder, in `App_Data/uploads` (setting `FileStorage:Root`) |
+| Privacy | Members see the shared meal account only. Personal details, documents, rent and bill shares are returned only to the member themselves and the manager; the API answers 403 otherwise. Profile changes by a member wait for the manager's approval |
 | Audit log | Every change to meals, bazar, deposits, bills and month closing is recorded (who, when, before, after) |
 
 ## Screenshots

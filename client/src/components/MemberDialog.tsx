@@ -4,6 +4,7 @@ import type { Member } from '../api/types'
 import { useApp } from '../auth/AppContext'
 import { localDate } from '../format'
 import { useLoad } from '../useLoad'
+import { MemberDocuments } from './DocumentList'
 import { ProfileView } from './ProfileView'
 
 /** Everything a member registered with (manager only). */
@@ -27,6 +28,12 @@ export function MemberDialog({ member, onClose }: { member: Member; onClose: () 
               <Chip size="small" variant="outlined" label={data.acceptedRulesVersion ? `Accepted rules v${data.acceptedRulesVersion}` : 'Rules not accepted'} />
             </Stack>
             {data.profile ? <ProfileView profile={data.profile} /> : <Typography color="text.secondary">No profile submitted.</Typography>}
+            {data.status === 'Active' && (
+              <div>
+                <Typography component="h3" sx={{ fontWeight: 700 }}>Documents</Typography>
+                <MemberDocuments messId={messId!} memberId={member.memberId} />
+              </div>
+            )}
           </Stack>
         )}
       </DialogContent>

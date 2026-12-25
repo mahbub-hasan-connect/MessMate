@@ -4,6 +4,7 @@ import { Alert, Avatar, Box, Button, Dialog, DialogActions, DialogContent, Dialo
 import { Fragment, useState } from 'react'
 import { profileApi } from '../api/endpoints'
 import { useApp } from '../auth/AppContext'
+import { MyDocuments } from '../components/DocumentList'
 import { ProfileFields } from '../components/ProfileFields'
 import { fromProfile, phonesValid, profileFields, toProfileRequest, type ProfileForm } from '../components/profileForm'
 import { ProfileView } from '../components/ProfileView'
@@ -72,6 +73,11 @@ export function MemberProfilePage({ role }: { role: string }) {
           </Box>
         </Alert>
       )}
+      <Box sx={{ mt: 2 }}>
+        <Panel title="My Documents">
+          <MyDocuments />
+        </Panel>
+      </Box>
       <InfoBar icon={<InfoIcon />}>
         <Typography>Your profile is visible to mess manager for record keeping.</Typography>
       </InfoBar>

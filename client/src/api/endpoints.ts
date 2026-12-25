@@ -1,8 +1,8 @@
 // One function per API endpoint the UI uses.
-import { api } from './client'
+import { api, apiBlob, apiUpload } from './client'
 import type {
   AuditEntry, AuthResponse, BazarEntry, BazarMonth, Bill, BillCategory, BillMonth, BillPayment, Dashboard, DayMeals, DepositMonth,
-  ItemCategory, ItemNameSuggestion, JoinPreview, MealBoard, MeasureUnit, Member, MemberBillsRow, MemberDetails, MessDetails,
+  DocumentKind, ItemCategory, ItemNameSuggestion, JoinPreview, MealBoard, MeasureUnit, Member, MemberBillsRow, MemberDetails, MemberDocument, MessDetails,
   MessSettings, MessSummary, MyBills, MyDashboard, MyProfile, Profile, ProfileChange, ProfileChangeResult, ProfileRequest,
   Rules, SignUpMode, SignUpResponse,
 } from './types'
@@ -140,4 +140,16 @@ export const billApi = {
 
 export const auditApi = {
   recent: (messId: string, take = 50) => api<AuditEntry[]>(`/messes/${messId}/audit?take=${take}`),
+}
+
+/** Optional identity documents: JPG, PNG or PDF, at most 5 MB each. */
+export const documentApi = {
+  mine: () => api<MemberDocument[]>('/profile/documents'),
+  upload: (kind: DocumentKind, file: File) => apiUpload<MemberDocument>(`/profile/documents/${kind}`, file),
+  remove: (kind: DocumentKind) => api<void>(`/profile/documents/${kind}`, { method: 'DELETE' }),
+  myFile: (kind: DocumentKind) => apiBlob(`/profile/documents/${kind}/file`),
+  /** A member's documents (manager only). */
+  ofMember: (messId: string, memberId: string) => api<MemberDocument[]>(`/messes/${messId}/members/${memberId}/documents`),
+  memberFile: (messId: string, memberId: string, kind: DocumentKind) =>
+    apiBlob(`/messes/${messId}/members/${memberId}/documents/${kind}/file`),
 }

@@ -41,6 +41,29 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T)
 }
 
+/** Sends one file as a multipart form (field "file") and returns the JSON reply. */
+export async function apiUpload<T>(path: string, file: File): Promise<T> {
+  const form = new FormData()
+  form.append('file', file)
+  const response = await fetch(`/api${path}`, { method: 'PUT', headers: authHeader(), body: form })
+  if (response.status === 401) tokenStore.clear()
+  if (!response.ok) throw new ApiError(response.status, await readError(response))
+  return (await response.json()) as T
+}
+
+/** Downloads a private file. A plain link cannot do this, because the API needs the JWT header. */
+export async function apiBlob(path: string): Promise<Blob> {
+  const response = await fetch(`/api${path}`, { headers: authHeader() })
+  if (response.status === 401) tokenStore.clear()
+  if (!response.ok) throw new ApiError(response.status, await readError(response))
+  return response.blob()
+}
+
+function authHeader(): Record<string, string> {
+  const token = tokenStore.get()
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
 async function readError(response: Response): Promise<string> {
   try {
     const body = await response.json()

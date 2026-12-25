@@ -54,3 +54,7 @@ export const longDay = (iso: string) => `${longDate(iso)} (${new Date(`${iso}T00
 
 /** "1 meal", "1.5 meals" */
 export const mealCount = (count: number) => `${count} ${count === 1 ? 'meal' : 'meals'}`
+
+/** "1.2 MB", "350 KB" */
+export const fileSize = (bytes: number) =>
+  bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
