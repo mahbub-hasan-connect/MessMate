@@ -85,6 +85,8 @@ public sealed class MemberProfile : BaseEntity
         var emergencyName = Guard.Required(details.EmergencyContactName, "Emergency contact name", NameMaxLength);
         var emergencyPhone = Guard.Phone(details.EmergencyContactPhone, "Emergency contact phone");
         var institution = Guard.Required(details.Institution, "Institution / office", InstitutionMaxLength);
+        EnsureNotOwnPhone(phone, guardianPhone, "Guardian phone");
+        EnsureNotOwnPhone(phone, emergencyPhone, "Emergency contact phone");
 
         FullName = fullName;
         Phone = phone;
@@ -94,6 +96,18 @@ public sealed class MemberProfile : BaseEntity
         EmergencyContactName = emergencyName;
         EmergencyContactPhone = emergencyPhone;
         Institution = institution;
+    }
+
+    /// <summary>
+    /// In an emergency the mess must reach someone else, so the member's own number is refused here.
+    /// The guardian and the emergency contact may share a number: they are often the same person.
+    /// </summary>
+    private static void EnsureNotOwnPhone(string ownPhone, string contactPhone, string fieldName)
+    {
+        if (contactPhone == ownPhone)
+        {
+            throw new DomainException($"{fieldName} cannot be the member's own phone number. Give another person's number.");
+        }
     }
 
     /// <summary>Stores the location of a newly uploaded profile photo.</summary>

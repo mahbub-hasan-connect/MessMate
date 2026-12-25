@@ -5,7 +5,7 @@ import { approvalsChanged } from '../approvals'
 import { useApp } from '../auth/AppContext'
 import { MessCodeCard } from '../components/MessCodeCard'
 import { ProfileFields } from '../components/ProfileFields'
-import { fromProfile, toProfileRequest, type ProfileForm } from '../components/profileForm'
+import { fromProfile, phonesValid, toProfileRequest, type ProfileForm } from '../components/profileForm'
 import { ProfileView } from '../components/ProfileView'
 import { localDate } from '../format'
 import { useLoad } from '../useLoad'
@@ -61,7 +61,7 @@ export function MyProfileSection() {
                 {isManager ? 'As the manager, your change is saved at once.' : 'Your manager must approve the change before it is saved.'}
               </Typography>
               <Stack direction="row" spacing={1}>
-                <Button variant="contained" onClick={save}>
+                <Button variant="contained" disabled={!phonesValid(form)} onClick={save}>
                   {isManager ? 'Save' : 'Send for approval'}
                 </Button>
                 <Button onClick={() => setForm(null)}>Cancel</Button>

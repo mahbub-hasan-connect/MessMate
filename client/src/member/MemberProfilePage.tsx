@@ -5,7 +5,7 @@ import { Fragment, useState } from 'react'
 import { profileApi } from '../api/endpoints'
 import { useApp } from '../auth/AppContext'
 import { ProfileFields } from '../components/ProfileFields'
-import { fromProfile, profileFields, toProfileRequest, type ProfileForm } from '../components/profileForm'
+import { fromProfile, phonesValid, profileFields, toProfileRequest, type ProfileForm } from '../components/profileForm'
 import { ProfileView } from '../components/ProfileView'
 import { localDate, longDate } from '../format'
 import { InfoBar, PageHead, Panel } from '../shell/ui'
@@ -83,7 +83,7 @@ export function MemberProfilePage({ role }: { role: string }) {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setForm(null)}>Cancel</Button>
-          <Button variant="contained" onClick={send}>Send for approval</Button>
+          <Button variant="contained" disabled={!form || !phonesValid(form)} onClick={send}>Send for approval</Button>
         </DialogActions>
       </Dialog>
     </>

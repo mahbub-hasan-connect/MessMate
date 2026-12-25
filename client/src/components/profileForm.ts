@@ -54,6 +54,15 @@ export const phoneError = (value: string): string | null => {
   return null
 }
 
+/**
+ * The guardian and emergency numbers must reach someone else, so the member's own number is refused there.
+ * Those two may be the same as each other. Same rule as the server.
+ */
+export const ownPhoneError = (form: ProfileForm, key: keyof ProfileRequest): string | null =>
+  (key === 'guardianPhone' || key === 'emergencyContactPhone') && digitsOf(form[key]).length === 11 && digitsOf(form[key]) === digitsOf(form.phone)
+    ? 'This is your own number. Give another person’s number.'
+    : null
+
 /** True when every phone number in the form is valid. */
 export const phonesValid = (form: ProfileForm) =>
-  profileFields.filter((f) => isPhoneField(f.key)).every((f) => phoneError(form[f.key]) === null)
+  profileFields.filter((f) => isPhoneField(f.key)).every((f) => phoneError(form[f.key]) === null && ownPhoneError(form, f.key) === null)
