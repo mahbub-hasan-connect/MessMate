@@ -267,6 +267,17 @@ export interface MyBills {
   payments: BillPayment[]
 }
 
+/** One line of the mess's change history (Manager only). */
+export interface AuditEntry {
+  atUtc: string
+  userId: string
+  userName: string
+  entityName: string
+  action: string
+  oldValue: string | null
+  newValue: string | null
+}
+
 export interface MemberSettlementRow {
   memberId: string
   fullName: string

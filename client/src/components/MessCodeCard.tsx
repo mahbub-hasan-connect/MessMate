@@ -40,7 +40,7 @@ export function MessCodeCard() {
   }
 
   return (
-    <Card variant="outlined" sx={{ borderColor: 'primary.light', bgcolor: 'rgba(29, 111, 216, 0.04)' }}>
+    <Card variant="outlined" sx={{ borderColor: 'primary.light', bgcolor: 'action.hover' }}>
       <CardContent>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
           <Box sx={{ flex: 1 }}>

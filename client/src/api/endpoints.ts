@@ -1,7 +1,7 @@
 // One function per API endpoint the UI uses.
 import { api } from './client'
 import type {
-  AuthResponse, BazarEntry, BazarMonth, Bill, BillCategory, BillMonth, BillPayment, Dashboard, DayMeals, DepositMonth,
+  AuditEntry, AuthResponse, BazarEntry, BazarMonth, Bill, BillCategory, BillMonth, BillPayment, Dashboard, DayMeals, DepositMonth,
   ItemCategory, ItemNameSuggestion, JoinPreview, MealBoard, MeasureUnit, Member, MemberBillsRow, MemberDetails, MessDetails,
   MessSettings, MessSummary, MyBills, MyDashboard, MyProfile, Profile, ProfileChange, ProfileChangeResult, ProfileRequest,
   Rules, SignUpMode, SignUpResponse,
@@ -136,4 +136,8 @@ export const billApi = {
   pay: (messId: string, body: { memberId: string; year: number; month: number; amount: number | null; date: string; note: string | null }) =>
     api<BillPayment>(`/messes/${messId}/bills/payments`, { method: 'POST', body }),
   removePayment: (messId: string, paymentId: string) => api(`/messes/${messId}/bills/payments/${paymentId}`, { method: 'DELETE' }),
+}
+
+export const auditApi = {
+  recent: (messId: string, take = 50) => api<AuditEntry[]>(`/messes/${messId}/audit?take=${take}`),
 }

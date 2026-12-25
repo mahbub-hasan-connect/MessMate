@@ -1,48 +1,92 @@
-import AccountCircleIcon from '@mui/icons-material/AccountCircle'
-import DashboardIcon from '@mui/icons-material/Dashboard'
-import EditCalendarIcon from '@mui/icons-material/EditCalendar'
-import PaymentsIcon from '@mui/icons-material/Payments'
-import ReceiptLongIcon from '@mui/icons-material/ReceiptLong'
-import RestaurantIcon from '@mui/icons-material/Restaurant'
-import ShoppingBasketIcon from '@mui/icons-material/ShoppingBasket'
-import ShoppingCartIcon from '@mui/icons-material/ShoppingCart'
-import { useMemo } from 'react'
-import { ScrollSpyLayout, type AccountViews } from '../components/ScrollSpyLayout'
-import { MyBazarSection } from '../sections/MyBazarSection'
-import { MyBillsSection } from '../sections/MyBillsSection'
-import { MyMealAccountSection } from '../sections/MyMealAccountSection'
-import { MyMealsSection } from '../sections/MyMealsSection'
-import { MyProfileSection } from '../sections/MyProfileSection'
-import { OverviewSection } from '../sections/OverviewSection'
+import CalendarIcon from '@mui/icons-material/CalendarMonthOutlined'
+import HomeIcon from '@mui/icons-material/Home'
+import PersonIcon from '@mui/icons-material/AccountCircleOutlined'
+import RentIcon from '@mui/icons-material/HomeOutlined'
+import ShoppingCartIcon from '@mui/icons-material/ShoppingCartOutlined'
+import WalletIcon from '@mui/icons-material/AccountBalanceWalletOutlined'
+import HomeWorkIcon from '@mui/icons-material/HomeWorkOutlined'
+import { Box, Typography } from '@mui/material'
+import type { ComponentProps } from 'react'
+import { MemberDataProvider, useMember } from '../member/data'
+import { MemberBazarPage } from '../member/MemberBazarPage'
+import { MemberDashboard } from '../member/MemberDashboard'
+import { MemberMealPage } from '../member/MemberMealPage'
+import { MemberProfilePage } from '../member/MemberProfilePage'
+import { MemberRentPage } from '../member/MemberRentPage'
+import { MemberSettingsPage } from '../member/MemberSettingsPage'
+import { MyMealsPage } from '../member/MyMealsPage'
+import { useMemberNews } from '../member/notifications'
+import { AppLayout } from '../shell/AppLayout'
+import { fullPageState } from '../shell/fullPageState'
+import { useReadState } from '../shell/notifications'
+import { NotificationsPage } from '../shell/NotificationsPage'
 import { useMess } from '../useMess'
-import { BazarPage } from './BazarPage'
-import { MealsPage } from './MealsPage'
+
+const MENU: ComponentProps<typeof AppLayout>['menu'] = [
+  { page: 'dashboard', label: 'Meal Dashboard', icon: <HomeIcon /> },
+  { page: 'meal-account', label: 'My Meal Account', icon: <WalletIcon /> },
+  { page: 'my-meals', label: 'My Meals', icon: <CalendarIcon /> },
+  { page: 'bazar', label: 'My Bazar', icon: <ShoppingCartIcon /> },
+  { page: 'rent-bills', label: 'My Rent & Bills', icon: <RentIcon /> },
+  { page: 'my-profile', label: 'My Profile', icon: <PersonIcon /> },
+]
 
 /**
- * A member's pages: the meal account (opens on the mess's meal dashboard) and the rent & bills
- * account are separate, switched in the top bar; my profile opens from the avatar menu. Co-hosts
- * get two extra meal-account sections to enter meals and bazar for everyone.
+ * A member's side, the shared meal account, and only their own meals,
+ * bazar, rent & bills and profile. Co-hosts get extra tabs to enter everyone's meals and approve bazar.
  */
 export function MemberHome() {
-  const { isCoHost } = useMess()
-  const views = useMemo<AccountViews>(
-    () => ({
-      meal: [
-        { id: 'general', label: 'Meal dashboard', icon: <DashboardIcon />, content: <OverviewSection /> },
-        { id: 'my-meal-account', label: 'My meal account', icon: <PaymentsIcon />, content: <MyMealAccountSection /> },
-        { id: 'my-meals', label: 'My meals', icon: <RestaurantIcon />, content: <MyMealsSection /> },
-        { id: 'my-bazar', label: 'My bazar', icon: <ShoppingBasketIcon />, content: <MyBazarSection /> },
-        ...(isCoHost
-          ? [
-              { id: 'meal-entry', label: 'Meal entry', icon: <EditCalendarIcon />, content: <MealsPage />, group: 'Co-host' },
-              { id: 'bazar-entry', label: 'Bazar entry', icon: <ShoppingCartIcon />, content: <BazarPage />, group: 'Co-host' },
-            ]
-          : []),
-      ],
-      rent: [{ id: 'my-rent', label: 'My rent & bills', icon: <ReceiptLongIcon />, content: <MyBillsSection /> }],
-      profile: [{ id: 'my-profile', label: 'My profile', icon: <AccountCircleIcon />, content: <MyProfileSection /> }],
-    }),
-    [isCoHost],
+  return (
+    <MemberDataProvider fallback={fullPageState}>
+      <Member />
+    </MemberDataProvider>
   )
-  return <ScrollSpyLayout views={views} />
+}
+
+function Member() {
+  const status = useMember()
+  const { mess, isCoHost } = useMess()
+  const { data } = status
+  const role = isCoHost ? 'Co-host' : 'Member'
+  const notifications = useReadState(useMemberNews(), `messmate.read.${mess?.messId}.${data.me.userId}`)
+  const myItems = [...new Set(data.bazar.entries.filter((e) => e.buyerMemberId === mess?.myMemberId).flatMap((e) => e.lines.map((l) => l.itemName)))]
+
+  return (
+    <AppLayout
+      menu={MENU}
+      me={data.me}
+      role={role}
+      status={status}
+      notifications={notifications}
+      searchable={[
+        { label: 'Members Balance', group: 'Pages', page: 'dashboard', tab: 'mess' },
+        { label: 'Notifications', group: 'Pages', page: 'notifications' },
+        { label: 'Settings', group: 'Pages', page: 'mess-settings' },
+        ...myItems.map((name) => ({ label: name, group: 'My bazar this month', page: 'bazar' as const, search: name })),
+      ]}
+      card={<MyMessCard name={mess?.name ?? ''} />}
+      pages={{
+        dashboard: <MemberDashboard />,
+        'meal-account': <MemberMealPage />,
+        'my-meals': <MyMealsPage />,
+        'rent-bills': <MemberRentPage />,
+        bazar: <MemberBazarPage />,
+        notifications: <NotificationsPage />,
+        'mess-settings': <MemberSettingsPage />,
+        'my-profile': <MemberProfilePage role={role} />,
+      }}
+    />
+  )
+}
+
+function MyMessCard({ name }: { name: string }) {
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.75 }}>
+      <HomeWorkIcon color="primary" />
+      <Box sx={{ minWidth: 0 }}>
+        <Typography variant="caption" color="text.secondary" component="div">My Mess</Typography>
+        <Typography variant="body2" sx={{ fontWeight: 700 }}>{name}</Typography>
+      </Box>
+    </Box>
+  )
 }

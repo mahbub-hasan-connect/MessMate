@@ -1,6 +1,7 @@
 import { Alert, Box, Button, Card, CardContent, LinearProgress, Stack, Typography } from '@mui/material'
 import { useState } from 'react'
 import { profileApi } from '../api/endpoints'
+import { approvalsChanged } from '../approvals'
 import { useApp } from '../auth/AppContext'
 import { MessCodeCard } from '../components/MessCodeCard'
 import { ProfileFields } from '../components/ProfileFields'
@@ -31,6 +32,7 @@ export function MyProfileSection() {
         type: 'success',
         text: result.applied ? 'Profile updated.' : 'Change sent. Your manager will approve it; until then your old details stay.',
       })
+      approvalsChanged()
       await reload()
     } catch (e) {
       setMessage({ type: 'error', text: e instanceof Error ? e.message : 'Could not save.' })

@@ -1,49 +1,71 @@
-import { Box, Card, CardContent, Link, Typography } from '@mui/material'
+import DarkModeIcon from '@mui/icons-material/DarkMode'
+import LightModeIcon from '@mui/icons-material/LightMode'
+import { Box, Card, CardContent, Stack, Switch, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
-import { Link as RouterLink } from 'react-router-dom'
-import HomeWorkRoundedIcon from '@mui/icons-material/HomeWorkRounded'
-import { BRAND_BLUE, BRAND_BUTTON_GRADIENT, BRAND_GRADIENT, BRAND_INK } from '../brand'
+import { Backdrop } from '../shell/ui'
+import { useThemeMode } from '../shell/themeMode'
 
 const YEAR = new Date().getFullYear()
 
-/** The small footer under the sign-in and sign-up cards. */
-export function AuthFooter() {
+/** The blue page behind log in, sign up and choosing a mess, with the light / dark switch on top. */
+export function AuthFrame({ children }: { children: ReactNode }) {
   return (
-    <Typography variant="caption" component="footer" sx={{ display: 'block', textAlign: 'center', color: 'text.secondary', py: 2 }}>
-      © {YEAR} MessMate · Developed by Md. Mahbub Hasan
-    </Typography>
+    <Box sx={{ position: 'relative', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <Backdrop />
+      <Box component="header" sx={{ position: 'relative', display: 'flex', justifyContent: 'flex-end', px: { xs: 1.5, md: 3 }, pt: 1.5 }}>
+        <ModeSwitch />
+      </Box>
+      <Box component="main" sx={{ position: 'relative', flexGrow: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', px: 2 }}>
+        {children}
+      </Box>
+      <Typography variant="caption" component="footer" sx={{ position: 'relative', textAlign: 'center', color: 'text.secondary', py: 2 }}>
+        © {YEAR} MessMate · Developed by Md. Mahbub Hasan
+      </Typography>
+    </Box>
   )
 }
 
-/**
- * Frame for the sign-up page: the light gradient, the MessMate logo and name (back to log in) and one white
- * card with a title and a short line under it.
- */
+function ModeSwitch() {
+  const { mode, setMode } = useThemeMode()
+  return (
+    <Stack direction="row" sx={{ alignItems: 'center' }}>
+      {mode === 'light' ? <LightModeIcon fontSize="small" sx={{ color: '#e09a2b' }} /> : <DarkModeIcon fontSize="small" color="primary" />}
+      <Typography variant="body2" color="text.secondary" sx={{ ml: 0.5 }}>
+        {mode === 'light' ? 'Light' : 'Dark'}
+      </Typography>
+      <Switch checked={mode === 'dark'} onChange={(e) => setMode(e.target.checked ? 'dark' : 'light')} slotProps={{ input: { 'aria-label': 'Dark mode' } }} />
+    </Stack>
+  )
+}
+
+/** The app's name with its line, as in the sidebar. */
+export function AuthName({ size }: { size: number | object }) {
+  return (
+    <>
+      <Typography sx={{ fontWeight: 800, fontSize: size, lineHeight: 1.1 }}>MessMate</Typography>
+      <Typography variant="body2" color="text.secondary">Eat • Share • Manage</Typography>
+    </>
+  )
+}
+
+/** The app's name above one white card with a title: sign up, first profile, choosing a mess. */
 export function AuthLayout({ title, subtitle, maxWidth, children }: { title: string; subtitle?: string; maxWidth: number; children: ReactNode }) {
   return (
-    <Box sx={{ minHeight: '100vh', background: BRAND_GRADIENT, p: 2, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <Link component={RouterLink} to="/" underline="none" sx={{ mt: 3, mb: 2, display: 'flex', alignItems: 'center', gap: 1.25 }}>
-        <Box sx={{ width: 40, height: 40, borderRadius: 2.5, display: 'grid', placeItems: 'center', color: 'common.white', background: BRAND_BUTTON_GRADIENT }}>
-          <HomeWorkRoundedIcon fontSize="small" />
-        </Box>
-        <Typography variant="h4" sx={{ fontWeight: 800, letterSpacing: -0.5, color: BRAND_INK }}>
-          Mess<Box component="span" sx={{ color: BRAND_BLUE }}>Mate</Box>
-        </Typography>
-      </Link>
-      <Card sx={{ width: '100%', maxWidth, borderRadius: 4, border: '1px solid rgba(29, 111, 216, 0.12)', boxShadow: '0 20px 50px rgba(15, 42, 74, 0.12)' }}>
-        <Box sx={{ px: { xs: 2, sm: 3 }, pt: 2.5, pb: 1.5, borderBottom: 1, borderColor: 'divider' }}>
-          <Typography variant="h5" sx={{ fontWeight: 800 }}>
-            {title}
-          </Typography>
-          {subtitle && (
-            <Typography variant="body2" color="text.secondary">
-              {subtitle}
+    <AuthFrame>
+      <Box sx={{ textAlign: 'center', mb: 2.5 }}>
+        <AuthName size={34} />
+      </Box>
+      <Card variant="outlined" sx={{ width: '100%', maxWidth, borderRadius: '18px' }}>
+        <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+          <Box sx={{ borderLeft: 5, borderColor: 'primary.main', borderRadius: '3px', pl: 2, mb: 3 }}>
+            <Typography variant="h5" component="h1" sx={{ fontWeight: 800 }}>
+              {title}
             </Typography>
-          )}
-        </Box>
-        <CardContent sx={{ p: { xs: 2, sm: 3 } }}>{children}</CardContent>
+            {subtitle && <Typography color="text.secondary">{subtitle}</Typography>}
+          </Box>
+          {children}
+        </CardContent>
       </Card>
-      <AuthFooter />
-    </Box>
+    </AuthFrame>
   )
 }

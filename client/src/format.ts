@@ -3,11 +3,22 @@
 export const money = (value: number) =>
   `${value < 0 ? '-' : ''}৳${Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
+/** Money for big numbers and lists: no ".00" when it is a whole amount. */
+export const taka = (value: number) => money(value).replace(/\.00$/, '')
+
 /** Today's date as yyyy-MM-dd in the browser's local time zone. */
 export const todayIso = () => {
   const now = new Date()
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}
+
+/** Where a date field starts for the month on screen: today in the running month, else its last day (past) or first day (future). */
+export const startDate = (year: number, month: number) => {
+  const today = todayIso()
+  const prefix = `${year}-${String(month).padStart(2, '0')}`
+  if (today.startsWith(prefix)) return today
+  return prefix < today ? `${prefix}-${new Date(year, month, 0).getDate()}` : `${prefix}-01`
 }
 
 export const monthLabel = (year: number, month: number) =>
@@ -34,3 +45,12 @@ export const localDate = (utc: string | null | undefined) => {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
+
+/** "Dec 1, 2026" */
+export const longDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+
+/** "Dec 24, 2026 (Thu)" */
+export const longDay = (iso: string) => `${longDate(iso)} (${new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { weekday: 'short' })})`
+
+/** "1 meal", "1.5 meals" */
+export const mealCount = (count: number) => `${count} ${count === 1 ? 'meal' : 'meals'}`

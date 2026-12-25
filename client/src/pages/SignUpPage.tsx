@@ -9,7 +9,6 @@ import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-d
 import { authApi, messApi } from '../api/endpoints'
 import type { JoinPreview } from '../api/types'
 import { useApp } from '../auth/AppContext'
-import { BRAND_BUTTON_GRADIENT } from '../brand'
 import { AuthLayout } from '../components/AuthLayout'
 import { ProfileFields } from '../components/ProfileFields'
 import { emptyProfile, phonesValid, toProfileRequest } from '../components/profileForm'
@@ -120,9 +119,9 @@ export function SignUpPage() {
             sx={{
               p: 0.5,
               gap: 0.5,
-              borderRadius: 99,
+              borderRadius: '14px',
               bgcolor: 'action.hover',
-              '& .MuiToggleButtonGroup-grouped': { border: 0, borderRadius: '99px !important', textTransform: 'none', fontWeight: 700, py: 1 },
+              '& .MuiToggleButtonGroup-grouped': { border: 0, borderRadius: '11px !important', textTransform: 'none', fontWeight: 700, py: 1 },
             }}
           >
             <ToggleButton value="manager" sx={SELECTED_SX}>
@@ -231,7 +230,7 @@ export function SignUpPage() {
           variant="contained"
           size="large"
           disabled={busy || !canSubmit}
-          sx={{ alignSelf: 'center', minWidth: 220, borderRadius: 99, background: BRAND_BUTTON_GRADIENT, boxShadow: '0 8px 20px rgba(29, 111, 216, 0.3)', fontWeight: 700, textTransform: 'none', fontSize: 16 }}
+          sx={{ alignSelf: 'center', minWidth: 220, fontSize: 16 }}
         >
           Sign up
         </Button>
