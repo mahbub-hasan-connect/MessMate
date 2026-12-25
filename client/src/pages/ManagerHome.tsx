@@ -88,10 +88,10 @@ function NewMemberCard() {
     <Box sx={{ textAlign: 'center' }}>
       <Typography sx={{ fontWeight: 700 }}>New member?</Typography>
       <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 1.25 }}>
-        Share the mess code so they can join
+        Send them the invite link
       </Typography>
       <Button variant="contained" size="small" fullWidth startIcon={<PersonAddIcon />} onClick={() => go('members', 'add')}>
-        Add Member
+        Invite Member
       </Button>
     </Box>
   )

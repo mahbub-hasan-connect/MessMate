@@ -452,6 +452,50 @@ namespace MessMate.Infrastructure.Persistence.Migrations
                     b.ToTable("EditPermissions", (string)null);
                 });
 
+            modelBuilder.Entity("MessMate.Domain.Entities.JoinRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("AcceptedRulesVersion")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DecidedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("MessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("RequestedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MessId", "Status");
+
+                    b.HasIndex(new[] { "UserId" }, "UX_JoinRequests_OnePendingPerUser")
+                        .IsUnique()
+                        .HasFilter("[Status] = 0");
+
+                    b.ToTable("JoinRequests", (string)null);
+                });
+
             modelBuilder.Entity("MessMate.Domain.Entities.MealEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -610,6 +654,9 @@ namespace MessMate.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("AcceptsJoinRequests")
+                        .HasColumnType("bit");
 
                     b.Property<int>("AutoMealsPerDay")
                         .HasColumnType("int");
@@ -1129,6 +1176,15 @@ namespace MessMate.Infrastructure.Persistence.Migrations
                     b.HasOne("MessMate.Domain.Entities.MessMember", null)
                         .WithMany()
                         .HasForeignKey("MessMemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MessMate.Domain.Entities.JoinRequest", b =>
+                {
+                    b.HasOne("MessMate.Domain.Entities.Mess", null)
+                        .WithMany()
+                        .HasForeignKey("MessId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<ProfileService>();
         services.AddScoped<ProfileChangeService>();
         services.AddScoped<MessService>();
+        services.AddScoped<JoinRequestService>();
         services.AddScoped<MealService>();
         services.AddScoped<PermissionService>();
         services.AddScoped<AuditService>();

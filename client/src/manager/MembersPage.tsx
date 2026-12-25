@@ -9,10 +9,11 @@ import { messApi, profileApi } from '../api/endpoints'
 import type { Member } from '../api/types'
 import { useApp } from '../auth/AppContext'
 import { MemberDialog } from '../components/MemberDialog'
-import { MessCodeCard } from '../components/MessCodeCard'
+import { InviteCard } from '../components/InviteCard'
 import { ProfileView } from '../components/ProfileView'
 import { localDate, taka, todayIso } from '../format'
 import { useManager } from './data'
+import { JoinRequests } from './JoinRequests'
 import { useNavigation } from '../shell/navigation'
 import { AskDialog, cardGrid, Donut, MemberAvatar, NumberCard, PageHead, Panel, Pill, type Question } from '../shell/ui'
 
@@ -39,9 +40,11 @@ export function MembersPage() {
     <>
       <PageHead title="Members" subtitle="Manage your mess members.">
         <Button variant="contained" size="large" endIcon={<AddIcon />} onClick={() => setAdding(true)}>
-          Add Member
+          Invite Member
         </Button>
       </PageHead>
+
+      <JoinRequests />
 
       <Box sx={cardGrid(3)}>
         <NumberCard tone="blue" icon={<GroupsIcon />} label="Total Members" value={members.length} hint="Active in the mess now" onClick={() => { setOnlyCoHosts(false); setSearch('') }} />
@@ -154,9 +157,9 @@ export function MembersPage() {
         </MenuItem>
       </Menu>
       <Dialog open={adding} onClose={() => setAdding(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700 }}>Add a member</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 700 }}>Invite a member</DialogTitle>
         <DialogContent>
-          <MessCodeCard />
+          <InviteCard plain />
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setAdding(false)}>Done</Button>

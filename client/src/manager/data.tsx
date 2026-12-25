@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import { auditApi, bazarApi, billApi, dashboardApi, messApi, profileApi } from '../api/endpoints'
-import type { AuditEntry, BazarMonth, BillMonth, Dashboard, Member, MemberBillsRow, Profile, ProfileChange } from '../api/types'
+import type { AuditEntry, BazarMonth, BillMonth, Dashboard, JoinRequest, Member, MemberBillsRow, Profile, ProfileChange } from '../api/types'
 import { useApp } from '../auth/AppContext'
 import { previousMonth } from '../compare'
 import { useMonthData, type MonthState } from '../shell/useMonthData'
@@ -17,6 +17,7 @@ export interface MonthData {
   bazar: BazarMonth
   members: Member[]
   changes: ProfileChange[]
+  requests: JoinRequest[]
   activity: AuditEntry[]
   me: Profile
 }
@@ -27,7 +28,7 @@ export function ManagerDataProvider({ children, fallback }: { children: ReactNod
   const { messId, year, month } = useApp()
   const { data, error, ...rest } = useMonthData(async (): Promise<MonthData> => {
     const before = previousMonth(year, month)
-    const [meal, lastMeal, bills, lastBills, billRows, bazar, members, changes, activity, me] = await Promise.all([
+    const [meal, lastMeal, bills, lastBills, billRows, bazar, members, changes, requests, activity, me] = await Promise.all([
       dashboardApi.get(messId!, year, month),
       dashboardApi.get(messId!, before.year, before.month),
       billApi.month(messId!, year, month),
@@ -36,10 +37,11 @@ export function ManagerDataProvider({ children, fallback }: { children: ReactNod
       bazarApi.month(messId!, year, month),
       messApi.members(messId!),
       profileApi.pendingChanges(messId!),
+      messApi.joinRequests(messId!),
       auditApi.recent(messId!),
       profileApi.get(),
     ])
-    return { year, month, meal, lastMeal, bills, lastBills, billRows, bazar, members, changes, activity, me }
+    return { year, month, meal, lastMeal, bills, lastBills, billRows, bazar, members, changes, requests, activity, me }
   }, [messId, year, month])
 
   if (!data) return fallback(error)

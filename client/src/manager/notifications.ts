@@ -40,6 +40,8 @@ export function useManagerNews(): NewsItem[] {
   const items: NewsItem[] = []
   const nameOf = (id: string) => data.members.find((m) => m.memberId === id)?.fullName ?? 'A member'
 
+  for (const r of data.requests)
+    items.push({ key: `join-${r.requestId}`, kind: 'joined', title: `${r.profile.fullName} wants to join`, detail: 'Waiting for your approval', at: r.requestedAtUtc, page: 'members', todo: true })
   for (const c of data.changes)
     items.push({ key: `profile-${c.requestId}`, kind: 'profile', title: `${nameOf(c.memberId)} changed their profile`, detail: 'Waiting for your approval', at: c.requestedAtUtc, page: 'members', todo: true })
   for (const e of data.bazar.entries)

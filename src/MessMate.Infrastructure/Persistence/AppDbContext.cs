@@ -43,6 +43,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     /// <summary>Members' requests to change their personal details, decided by the Manager.</summary>
     public DbSet<ProfileChangeRequest> ProfileChangeRequests => Set<ProfileChangeRequest>();
 
+    /// <summary>People asking to join a mess, decided by its Manager.</summary>
+    public DbSet<JoinRequest> JoinRequests => Set<JoinRequest>();
+
     /// <summary>Months of each mess (open or closed).</summary>
     public DbSet<MonthPeriod> MonthPeriods => Set<MonthPeriod>();
 

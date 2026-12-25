@@ -29,6 +29,30 @@ internal sealed class MessRepository(AppDbContext dbContext) : IMessRepository
     public void Add(Mess mess) => dbContext.Messes.Add(mess);
 
     /// <inheritdoc />
+    public Task<JoinRequest?> FindLatestJoinRequestAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        dbContext.JoinRequests
+            .Where(r => r.UserId == userId)
+            .OrderByDescending(r => r.RequestedAtUtc)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public Task<JoinRequest?> FindJoinRequestAsync(Guid messId, Guid requestId, CancellationToken cancellationToken = default) =>
+        dbContext.JoinRequests.FirstOrDefaultAsync(r => r.Id == requestId && r.MessId == messId, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<JoinRequest>> ListPendingJoinRequestsAsync(Guid messId, CancellationToken cancellationToken = default) =>
+        await dbContext.JoinRequests
+            .Where(r => r.MessId == messId && r.Status == JoinRequestStatus.Pending)
+            .OrderBy(r => r.RequestedAtUtc)
+            .ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public void AddJoinRequest(JoinRequest request) => dbContext.JoinRequests.Add(request);
+
+    /// <inheritdoc />
+    public void RemoveJoinRequest(JoinRequest request) => dbContext.JoinRequests.Remove(request);
+
+    /// <inheritdoc />
     public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
         dbContext.SaveChangesAsync(cancellationToken);
 

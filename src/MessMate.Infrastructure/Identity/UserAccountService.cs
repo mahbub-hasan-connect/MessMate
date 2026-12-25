@@ -1,5 +1,6 @@
 using MessMate.Application.Common.Interfaces;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace MessMate.Infrastructure.Identity;
 
@@ -16,6 +17,19 @@ internal sealed class UserAccountService(UserManager<ApplicationUser> userManage
         return result.Succeeded
             ? new AccountCreationResult(true, user.Id, [])
             : new AccountCreationResult(false, Guid.Empty, result.Errors.Select(e => e.Description).ToList());
+    }
+
+    /// <inheritdoc />
+    public async Task<Guid?> FindIdByEmailAsync(string email, CancellationToken cancellationToken = default) =>
+        (await userManager.FindByEmailAsync(email))?.Id;
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<Guid, string>> GetEmailsAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default)
+    {
+        var ids = userIds.ToArray();
+        return await userManager.Users
+            .Where(u => ids.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.Email ?? string.Empty, cancellationToken);
     }
 
     /// <inheritdoc />

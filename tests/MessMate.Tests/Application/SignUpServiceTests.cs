@@ -23,7 +23,8 @@ public sealed class SignUpServiceTests
     public SignUpServiceTests()
     {
         _messService = new MessService(_messes, _profiles, TimeProvider.System);
-        _signUp = new SignUpService(_accounts, new FakeJwtTokenGenerator(), new ProfileService(_profiles), _messService);
+        _signUp = new SignUpService(_accounts, new FakeJwtTokenGenerator(), new ProfileService(_profiles), _messService,
+            new JoinRequestService(_messes, _profiles, _accounts, TimeProvider.System));
     }
 
     private static SubmitProfileRequest Profile(string name) => new(
@@ -38,7 +39,7 @@ public sealed class SignUpServiceTests
     private async Task<string> JoinCodeAsync(SignUpResponse manager)
     {
         var managerUserId = Guid.Parse(manager.Token["token-for-".Length..]);
-        return (await _messService.GetDetailsAsync(managerUserId, manager.MessId)).JoinCode!;
+        return (await _messService.GetDetailsAsync(managerUserId, manager.MessId!.Value)).JoinCode!;
     }
 
     [Fact]
@@ -47,7 +48,7 @@ public sealed class SignUpServiceTests
         var result = await CreateAsync("manager@example.com");
 
         var managerUserId = Guid.Parse(result.Token["token-for-".Length..]);
-        var mess = await _messService.GetDetailsAsync(managerUserId, result.MessId);
+        var mess = await _messService.GetDetailsAsync(managerUserId, result.MessId!.Value);
         Assert.Equal(MemberRole.Manager, mess.MyRole);
         Assert.Equal(1, mess.CurrentRules?.Version);
     }
@@ -62,7 +63,7 @@ public sealed class SignUpServiceTests
 
         Assert.Equal(manager.MessId, alice.MessId);
         var aliceUserId = Guid.Parse(alice.Token["token-for-".Length..]);
-        var details = await _messService.GetDetailsAsync(aliceUserId, alice.MessId); // throws unless Active
+        var details = await _messService.GetDetailsAsync(aliceUserId, alice.MessId!.Value); // throws unless Active
         Assert.Equal(MemberRole.Member, details.MyRole);
         Assert.True(details.HasAcceptedCurrentRules);
     }

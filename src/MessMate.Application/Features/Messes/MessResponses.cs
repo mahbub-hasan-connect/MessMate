@@ -32,6 +32,7 @@ public sealed record MessDetailsResponse(
     Guid MessId,
     string Name,
     string? JoinCode,
+    bool AcceptsJoinRequests,
     TimeOnly MealCutoffTime,
     int RentNoticeDay,
     decimal LowBalanceThreshold,
@@ -40,10 +41,35 @@ public sealed record MessDetailsResponse(
     bool HasAcceptedCurrentRules,
     MemberRole MyRole,
     bool IsCoHost,
-    Guid MyMemberId);
+    Guid MyMemberId)
+{
+    /// <summary>The mess as one of its active members may see it.</summary>
+    internal static MessDetailsResponse From(Mess mess, MessMember me) => new(
+        mess.Id,
+        mess.Name,
+        me.Role == MemberRole.Manager ? mess.JoinCode : null,
+        mess.AcceptsJoinRequests,
+        mess.MealCutoffTime,
+        mess.RentNoticeDay,
+        mess.LowBalanceThreshold,
+        mess.AutoMealsPerDay,
+        RulesResponse.From(mess.CurrentRules),
+        mess.CurrentRules is null || me.HasAccepted(mess.CurrentRules),
+        me.Role,
+        me.IsCoHost,
+        me.Id);
+}
 
-/// <summary>What an applicant sees after entering a join code, before applying.</summary>
-public sealed record JoinPreviewResponse(Guid MessId, string Name, RulesResponse? CurrentRules);
+/// <summary>
+/// What an outsider sees of a mess before joining or asking: its name, its Manager's name and the
+/// rules. Never its members or accounts.
+/// </summary>
+public sealed record JoinPreviewResponse(Guid MessId, string Name, string ManagerName, RulesResponse? CurrentRules)
+{
+    /// <summary>Copies a Domain mess into the response shape.</summary>
+    internal static JoinPreviewResponse From(Mess mess, string managerName) =>
+        new(mess.Id, mess.Name, managerName, RulesResponse.From(mess.CurrentRules));
+}
 
 /// <summary>The result of joining (or leaving) a mess.</summary>
 public sealed record MembershipResponse(Guid MemberId, Guid MessId, MembershipStatus Status);

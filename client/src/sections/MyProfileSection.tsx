@@ -4,7 +4,7 @@ import { profileApi } from '../api/endpoints'
 import { approvalsChanged } from '../approvals'
 import { useApp } from '../auth/AppContext'
 import { MyDocuments } from '../components/DocumentList'
-import { MessCodeCard } from '../components/MessCodeCard'
+import { InviteCard } from '../components/InviteCard'
 import { ProfileFields } from '../components/ProfileFields'
 import { fromProfile, phonesValid, toProfileRequest, type ProfileForm } from '../components/profileForm'
 import { ProfileView } from '../components/ProfileView'
@@ -43,7 +43,7 @@ export function MyProfileSection() {
 
   return (
     <Stack spacing={2}>
-      <MessCodeCard />
+      <InviteCard />
       {message && <Alert severity={message.type}>{message.text}</Alert>}
       {data.pendingChange && (
         <Alert severity="warning">

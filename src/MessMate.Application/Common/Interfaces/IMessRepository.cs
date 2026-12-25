@@ -21,6 +21,21 @@ public interface IMessRepository
     /// <summary>Marks a newly created mess (and its founder membership) to be inserted on the next save.</summary>
     void Add(Mess mess);
 
+    /// <summary>The user's newest join request in any mess, whatever its status.</summary>
+    Task<JoinRequest?> FindLatestJoinRequestAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>A join request by id, if it belongs to the mess.</summary>
+    Task<JoinRequest?> FindJoinRequestAsync(Guid messId, Guid requestId, CancellationToken cancellationToken = default);
+
+    /// <summary>Every join request waiting in a mess, oldest first.</summary>
+    Task<IReadOnlyList<JoinRequest>> ListPendingJoinRequestsAsync(Guid messId, CancellationToken cancellationToken = default);
+
+    /// <summary>Marks a new join request to be inserted on the next save.</summary>
+    void AddJoinRequest(JoinRequest request);
+
+    /// <summary>Marks a join request to be deleted on the next save.</summary>
+    void RemoveJoinRequest(JoinRequest request);
+
     /// <summary>Persists all pending changes.</summary>
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }

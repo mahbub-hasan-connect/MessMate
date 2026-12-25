@@ -10,12 +10,15 @@ public enum SignUpMode
     CreateMess = 0,
 
     /// <summary>Join an existing mess with its join code.</summary>
-    JoinMess = 1
+    JoinMess = 1,
+
+    /// <summary>Ask the Manager of a mess to be let in.</summary>
+    RequestMess = 2
 }
 
 /// <summary>
 /// Everything a new person fills in on the registration page: the login, their profile and
-/// either a new mess name or a join code. One request, so they land straight in their dashboard.
+/// a new mess name, a join code or a request to a Manager. One request, so they land straight in their dashboard.
 /// </summary>
 /// <param name="Email">Login email (unique).</param>
 /// <param name="Password">Password (8+ characters with upper case, lower case and a digit).</param>
@@ -23,7 +26,9 @@ public enum SignUpMode
 /// <param name="Mode">Create a mess or join one.</param>
 /// <param name="MessName">Name of the new mess (when creating).</param>
 /// <param name="JoinCode">The mess's join code (when joining).</param>
-/// <param name="AcceptedRulesVersion">The rules version the person agreed to (when joining).</param>
+/// <param name="AcceptedRulesVersion">The rules version the person agreed to (when joining or asking).</param>
+/// <param name="RequestMessId">The mess to ask (when asking).</param>
+/// <param name="RequestNote">Optional message to its Manager (when asking).</param>
 public sealed record SignUpRequest(
     [Required, EmailAddress] string Email,
     [Required, MinLength(8)] string Password,
@@ -31,10 +36,12 @@ public sealed record SignUpRequest(
     SignUpMode Mode,
     string? MessName,
     string? JoinCode,
-    int? AcceptedRulesVersion);
+    int? AcceptedRulesVersion,
+    Guid? RequestMessId = null,
+    string? RequestNote = null);
 
 /// <summary>The issued login token and the mess the new person is now in.</summary>
 /// <param name="Token">The bearer token.</param>
 /// <param name="ExpiresAtUtc">When the token stops being valid.</param>
-/// <param name="MessId">The created or joined mess, so the app can open its dashboard.</param>
-public sealed record SignUpResponse(string Token, DateTime ExpiresAtUtc, Guid MessId);
+/// <param name="MessId">The created or joined mess, so the app can open its dashboard; null while a request waits.</param>
+public sealed record SignUpResponse(string Token, DateTime ExpiresAtUtc, Guid? MessId);

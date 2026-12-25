@@ -25,6 +25,9 @@ public interface IMemberProfileRepository
         IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Users whose own phone number is exactly this one (plain digits).</summary>
+    Task<IReadOnlyList<Guid>> FindUserIdsByPhoneAsync(string phone, CancellationToken cancellationToken = default);
+
     /// <summary>Marks a newly created profile to be inserted on the next save.</summary>
     /// <param name="profile">The profile to add.</param>
     void Add(MemberProfile profile);

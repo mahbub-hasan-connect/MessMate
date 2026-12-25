@@ -15,12 +15,13 @@ export interface AuthResponse {
   expiresAtUtc: string
 }
 
-export type SignUpMode = 'CreateMess' | 'JoinMess'
+export type SignUpMode = 'CreateMess' | 'JoinMess' | 'RequestMess'
 
 export interface SignUpResponse {
   token: string
   expiresAtUtc: string
-  messId: string
+  /** null while a join request waits for the manager. */
+  messId: string | null
 }
 
 export interface ProfileRequest {
@@ -55,6 +56,7 @@ export interface MessDetails {
   messId: string
   name: string
   joinCode: string | null
+  acceptsJoinRequests: boolean
   mealCutoffTime: string
   rentNoticeDay: number
   lowBalanceThreshold: number
@@ -66,9 +68,11 @@ export interface MessDetails {
   myMemberId: string
 }
 
+/** What an outsider sees of a mess before joining: never its members or accounts. */
 export interface JoinPreview {
   messId: string
   name: string
+  managerName: string
   currentRules: Rules | null
 }
 
@@ -337,4 +341,22 @@ export interface MemberDocument {
   contentType: string
   sizeBytes: number
   uploadedAtUtc: string
+}
+
+/** Someone asking to join, as the manager sees it. */
+export interface JoinRequest {
+  requestId: string
+  requestedAtUtc: string
+  note: string | null
+  email: string
+  profile: Profile
+}
+
+/** My own join request. */
+export interface MyJoinRequest {
+  requestId: string
+  messName: string
+  managerName: string
+  status: 'Pending' | 'Rejected'
+  requestedAtUtc: string
 }

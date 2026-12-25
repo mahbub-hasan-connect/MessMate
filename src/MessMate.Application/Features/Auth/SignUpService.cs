@@ -6,7 +6,7 @@ using MessMate.Domain.Common;
 namespace MessMate.Application.Features.Auth;
 
 /// <summary>
-/// Sign-up in one step: create the login, save the profile, then create or join a mess,
+/// Sign-up in one step: create the login, save the profile, then create, join or ask to join a mess,
 /// so a new person goes straight to their dashboard instead of an empty "your messes" page.
 /// </summary>
 /// <remarks>
@@ -18,7 +18,8 @@ public sealed class SignUpService(
     IUserAccountService accounts,
     IJwtTokenGenerator tokens,
     ProfileService profileService,
-    MessService messService)
+    MessService messService,
+    JoinRequestService joinRequests)
 {
     /// <summary>Signs a new person up and puts them in a mess.</summary>
     /// <exception cref="DomainException">When any input is invalid or the email is taken (→ 400).</exception>
@@ -36,8 +37,11 @@ public sealed class SignUpService(
             case SignUpMode.JoinMess:
                 await messService.EnsureCanJoinAsync(request.JoinCode ?? string.Empty, request.AcceptedRulesVersion, cancellationToken);
                 break;
+            case SignUpMode.RequestMess:
+                await joinRequests.EnsureCanRequestAsync(ToJoinRequest(request), cancellationToken);
+                break;
             default:
-                throw new DomainException("Choose whether to create a mess or join one.");
+                throw new DomainException("Choose whether to create a mess, join one or ask to join.");
         }
 
         // 2. The login account.
@@ -52,10 +56,20 @@ public sealed class SignUpService(
         {
             await profileService.SubmitAsync(account.UserId, request.Profile, cancellationToken);
 
-            var messId = request.Mode == SignUpMode.CreateMess
-                ? (await messService.CreateAsync(account.UserId, new CreateMessRequest(request.MessName!), cancellationToken)).MessId
-                : (await messService.JoinAsync(
-                    account.UserId, new JoinMessRequest(request.JoinCode!, request.AcceptedRulesVersion), cancellationToken)).MessId;
+            Guid? messId = null; // Stays null for a request: they are not in the mess yet.
+            switch (request.Mode)
+            {
+                case SignUpMode.CreateMess:
+                    messId = (await messService.CreateAsync(account.UserId, new CreateMessRequest(request.MessName!), cancellationToken)).MessId;
+                    break;
+                case SignUpMode.JoinMess:
+                    messId = (await messService.JoinAsync(
+                        account.UserId, new JoinMessRequest(request.JoinCode!, request.AcceptedRulesVersion), cancellationToken)).MessId;
+                    break;
+                default:
+                    await joinRequests.RequestAsync(account.UserId, ToJoinRequest(request), cancellationToken);
+                    break;
+            }
 
             var (token, expiresAtUtc) = tokens.GenerateToken(account.UserId, request.Email);
             return new SignUpResponse(token, expiresAtUtc, messId);
@@ -66,4 +80,6 @@ public sealed class SignUpService(
             throw;
         }
     }
+    private static RequestToJoinRequest ToJoinRequest(SignUpRequest request) =>
+        new(request.RequestMessId ?? Guid.Empty, request.RequestNote, request.AcceptedRulesVersion);
 }

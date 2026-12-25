@@ -8,7 +8,7 @@ import { useState } from 'react'
 import { messApi } from '../api/endpoints'
 import type { MessDetails } from '../api/types'
 import { useApp } from '../auth/AppContext'
-import { MessCodeCard } from '../components/MessCodeCard'
+import { InviteCard } from '../components/InviteCard'
 import { monthLabel } from '../format'
 import { RulesSection } from '../sections/RulesSection'
 import { useMess } from '../useMess'
@@ -37,8 +37,8 @@ export function SettingsPage() {
           {tab === 'general' && mess && <General mess={mess} />}
           {tab === 'appearance' && <SettingsSection title="Theme Preference" text="Only on this device."><ThemePicker /></SettingsSection>}
           {tab === 'security' && (
-            <SettingsSection title="Security" text="Anyone with this code can join the mess. Make a new one if it went to the wrong person.">
-              <MessCodeCard />
+            <SettingsSection title="Joining the mess" text="Anyone with the link or the code joins at once. Make a new one if it went to the wrong person.">
+              <InviteCard />
             </SettingsSection>
           )}
           {tab === 'terms' && (
