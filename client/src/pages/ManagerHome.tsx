@@ -1,70 +1,98 @@
-import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet'
-import AccountCircleIcon from '@mui/icons-material/AccountCircle'
-import DashboardIcon from '@mui/icons-material/Dashboard'
-import GroupIcon from '@mui/icons-material/Group'
-import PaymentsIcon from '@mui/icons-material/Payments'
-import PersonIcon from '@mui/icons-material/Person'
-import ReceiptLongIcon from '@mui/icons-material/ReceiptLong'
+import GroupsIcon from '@mui/icons-material/GroupsOutlined'
+import HomeIcon from '@mui/icons-material/HomeOutlined'
+import NotificationsIcon from '@mui/icons-material/NotificationsOutlined'
+import PersonAddIcon from '@mui/icons-material/PersonAddAlt1'
 import RestaurantIcon from '@mui/icons-material/Restaurant'
-import ShoppingBasketIcon from '@mui/icons-material/ShoppingBasket'
-import { Box, Stack, Typography } from '@mui/material'
-import { useMemo } from 'react'
-import { ScrollSpyLayout, type AccountViews } from '../components/ScrollSpyLayout'
-import { BillsSection } from '../sections/BillsSection'
-import { MembersSection } from '../sections/MembersSection'
-import { MyBillsSection } from '../sections/MyBillsSection'
-import { MyMealAccountSection } from '../sections/MyMealAccountSection'
-import { MyProfileSection } from '../sections/MyProfileSection'
-import { OverviewSection } from '../sections/OverviewSection'
-import { RentDepositsSection } from '../sections/RentDepositsSection'
-import { RulesSection } from '../sections/RulesSection'
-import { BazarPage } from './BazarPage'
-import { DepositsPage } from './DepositsPage'
-import { MealsPage } from './MealsPage'
+import SettingsIcon from '@mui/icons-material/SettingsOutlined'
+import ShoppingCartIcon from '@mui/icons-material/ShoppingCartOutlined'
+import WalletIcon from '@mui/icons-material/AccountBalanceWallet'
+import { Box, Button, Typography } from '@mui/material'
+import type { ComponentProps } from 'react'
+import { billLabel } from '../format'
+import { DashboardPage } from '../manager/DashboardPage'
+import { ManagerDataProvider, useManager } from '../manager/data'
+import { ManagerBazarPage } from '../manager/ManagerBazarPage'
+import { MealAccountPage } from '../manager/MealAccountPage'
+import { MembersPage } from '../manager/MembersPage'
+import { useManagerNews } from '../manager/notifications'
+import { RentBillsPage } from '../manager/RentBillsPage'
+import { SettingsPage } from '../manager/SettingsPage'
+import { AppLayout } from '../shell/AppLayout'
+import { fullPageState } from '../shell/fullPageState'
+import { useNavigation } from '../shell/navigation'
+import { useReadState } from '../shell/notifications'
+import { NotificationsPage } from '../shell/NotificationsPage'
+import { MyProfilePage } from '../shell/ProfilePage'
+import { useMess } from '../useMess'
+
+const MENU: ComponentProps<typeof AppLayout>['menu'] = [
+  { page: 'dashboard', label: 'Dashboard', icon: <HomeIcon /> },
+  { page: 'meal-account', label: 'Meal Account', icon: <RestaurantIcon /> },
+  { page: 'rent-bills', label: 'Rent & Bills', icon: <WalletIcon /> },
+  { page: 'bazar', label: 'Bazar', icon: <ShoppingCartIcon /> },
+  { page: 'members', label: 'Members', icon: <GroupsIcon /> },
+  { page: 'notifications', label: 'Notifications', icon: <NotificationsIcon /> },
+  { page: 'mess-settings', label: 'Settings', icon: <SettingsIcon /> },
+]
 
 /**
- * The manager's pages: the meal account and the rent & bills account are separate (switched in the
- * top bar), and so is Members (each member's registration details and the terms new members agree to).
- * My profile opens from the avatar menu.
+ * The manager's side: a sidebar with one page per job. The meal account and the rent & bills account
+ * stay separate pages and are never added together.
  */
 export function ManagerHome() {
-  const views = useMemo<AccountViews>(
-    () => ({
-      meal: [
-        { id: 'dashboard', label: 'Meal dashboard', icon: <DashboardIcon />, content: <OverviewSection /> },
-        { id: 'meals', label: 'Meals', icon: <RestaurantIcon />, content: <MealsPage /> },
-        { id: 'bazar', label: 'Bazar', icon: <ShoppingBasketIcon />, content: <BazarPage /> },
-        { id: 'meal-deposits', label: 'Meal deposits', icon: <PaymentsIcon />, content: <DepositsPage /> },
-        { id: 'my-meal-account', label: 'My meal account', icon: <PersonIcon />, content: <MyMealAccountSection /> },
-      ],
-      rent: [
-        { id: 'bills', label: 'Bills', icon: <ReceiptLongIcon />, content: <BillsSection /> },
-        { id: 'rent-deposits', label: 'Rent & bills deposits', icon: <AccountBalanceWalletIcon />, content: <RentDepositsSection /> },
-        { id: 'my-rent', label: 'My rent & bills', icon: <PersonIcon />, content: <MyBillsSection /> },
-      ],
-      members: [
-        {
-          id: 'members',
-          label: 'Members',
-          icon: <GroupIcon />,
-          content: (
-            <Stack spacing={4}>
-              <MembersSection />
-              <Box>
-                <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
-                  Terms new members agree to
-                </Typography>
-                <RulesSection />
-              </Box>
-            </Stack>
-          ),
-        },
-      ],
-      profile: [
-        { id: 'my-profile', label: 'My profile', icon: <AccountCircleIcon />, content: <MyProfileSection /> },
-      ],
-    }),
-    [],
+  return (
+    <ManagerDataProvider fallback={fullPageState}>
+      <Manager />
+    </ManagerDataProvider>
   )
-  return <ScrollSpyLayout views={views} />
+}
+
+function Manager() {
+  const status = useManager()
+  const { mess } = useMess()
+  const { data } = status
+  const notifications = useReadState(useManagerNews(), `messmate.read.${mess?.messId}.${data.me.userId}`)
+  const items = [...new Set(data.bazar.entries.flatMap((e) => e.lines.map((l) => l.itemName)))]
+  const bills = [...new Set(data.bills.bills.map((b) => billLabel(b.category, b.customName)))]
+
+  return (
+    <AppLayout
+      menu={MENU}
+      me={data.me}
+      role="Manager"
+      status={status}
+      notifications={notifications}
+      searchable={[
+        ...data.members.map((m) => ({ label: m.fullName, group: 'Members', page: 'members' as const, search: m.fullName })),
+        ...items.map((name) => ({ label: name, group: 'Bazar this month', page: 'bazar' as const, search: name })),
+        ...bills.map((name) => ({ label: name, group: 'Bills this month', page: 'rent-bills' as const, search: name })),
+      ]}
+      card={<NewMemberCard />}
+      pages={{
+        dashboard: <DashboardPage />,
+        'meal-account': <MealAccountPage />,
+        'rent-bills': <RentBillsPage />,
+        bazar: <ManagerBazarPage />,
+        members: <MembersPage />,
+        notifications: <NotificationsPage />,
+        'mess-settings': <SettingsPage />,
+        'my-profile': <MyProfilePage me={data.me} role="Manager" messName={mess?.name ?? ''} note="Your own details. Your change is saved at once." />,
+      }}
+    />
+  )
+}
+
+function NewMemberCard() {
+  const { go } = useNavigation()
+  return (
+    <Box sx={{ textAlign: 'center' }}>
+      <Typography sx={{ fontWeight: 700 }}>New member?</Typography>
+      <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 1.25 }}>
+        Send them the invite link
+      </Typography>
+      <Button variant="contained" size="small" fullWidth startIcon={<PersonAddIcon />} onClick={() => go('members', 'add')}>
+        Invite Member
+      </Button>
+    </Box>
+  )
 }

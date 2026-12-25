@@ -20,5 +20,21 @@ internal sealed class FakeMessRepository : IMessRepository
 
     public void Add(Mess mess) => _messes.Add(mess);
 
+    public List<JoinRequest> JoinRequests { get; } = [];
+
+    public Task<JoinRequest?> FindLatestJoinRequestAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(JoinRequests.Where(r => r.UserId == userId).MaxBy(r => r.RequestedAtUtc));
+
+    public Task<JoinRequest?> FindJoinRequestAsync(Guid messId, Guid requestId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(JoinRequests.SingleOrDefault(r => r.Id == requestId && r.MessId == messId));
+
+    public Task<IReadOnlyList<JoinRequest>> ListPendingJoinRequestsAsync(Guid messId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<JoinRequest>>(
+            JoinRequests.Where(r => r.MessId == messId && r.Status == JoinRequestStatus.Pending).OrderBy(r => r.RequestedAtUtc).ToList());
+
+    public void AddJoinRequest(JoinRequest request) => JoinRequests.Add(request);
+
+    public void RemoveJoinRequest(JoinRequest request) => JoinRequests.Remove(request);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 }

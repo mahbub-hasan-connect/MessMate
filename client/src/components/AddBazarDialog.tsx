@@ -1,19 +1,15 @@
 import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
 import {
-  Alert, Autocomplete, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, LinearProgress,
-  MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography,
+  Alert, Autocomplete, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, TextField, Typography,
 } from '@mui/material'
 import { useState } from 'react'
-import { bazarApi, catalogApi, messApi, type NewBazarLine } from '../api/endpoints'
-import { ITEM_CATEGORIES, MEASURE_UNITS, type BazarStatus, type ItemNameSuggestion } from '../api/types'
-import { approvalsChanged } from '../approvals'
+import { catalogApi, messApi, type NewBazarLine } from '../api/endpoints'
+import { ITEM_CATEGORIES, MEASURE_UNITS, type ItemNameSuggestion } from '../api/types'
 import { useApp } from '../auth/AppContext'
-import { categoryLabel, money, todayIso } from '../format'
+import { categoryLabel, money, startDate } from '../format'
 import { useLoad } from '../useLoad'
-import { useMess } from '../useMess'
 
-const statusColor: Record<BazarStatus, 'success' | 'warning' | 'error'> = { Approved: 'success', Pending: 'warning', Rejected: 'error' }
 const emptyLine = (): NewBazarLine => ({ itemId: null, customItemName: '', customCategory: 'Vegetables', quantity: 1, unit: 'Kg', lineTotal: 0 })
 
 /**
@@ -34,130 +30,7 @@ function lineForName(line: NewBazarLine, typed: string, known: ItemNameSuggestio
   }
 }
 
-/**
- * Every bazar of the month. The manager and co-hosts approve or reject (a co-host not their own bazar);
- * the manager and co-hosts can add bazar for anyone.
- */
-export function BazarPage() {
-  const { messId, year, month } = useApp()
-  const { mess, isManager, isCoHost } = useMess()
-  const canDecide = isManager || isCoHost
-  // A co-host does not approve their own bazar; the manager or another co-host does.
-  const mayDecide = (buyerMemberId: string) => isManager || (isCoHost && buyerMemberId !== mess?.myMemberId)
-  const { data, error, reload } = useLoad(() => bazarApi.month(messId!, year, month), [messId, year, month])
-  const [open, setOpen] = useState(false)
-  const [actionError, setActionError] = useState<string | null>(null)
-
-  const act = async (action: () => Promise<unknown>) => {
-    setActionError(null)
-    try {
-      await action()
-      approvalsChanged()
-      await reload()
-    } catch (e) {
-      setActionError(e instanceof Error ? e.message : 'Failed.')
-    }
-  }
-
-  if (error) return <Alert severity="error">{error}</Alert>
-  if (!data) return <LinearProgress />
-
-  return (
-    <Stack spacing={3}>
-      <Stack direction="row" sx={{ alignItems: 'center', gap: 2 }}>
-        <Typography color="text.secondary" sx={{ flexGrow: 1 }}>
-          Approved {money(data.approvedTotal)} · Pending {money(data.pendingTotal)}. Only approved bazar counts in the meal rate.
-        </Typography>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={() => setOpen(true)}>
-          Add bazar
-        </Button>
-      </Stack>
-      {actionError && <Alert severity="error">{actionError}</Alert>}
-
-      <Card variant="outlined">
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell>Date</TableCell>
-              <TableCell>Buyer</TableCell>
-              <TableCell>Items</TableCell>
-              <TableCell align="right">Total</TableCell>
-              <TableCell>Status</TableCell>
-              {canDecide && <TableCell />}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {data.entries.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
-                  No bazar this month.
-                </TableCell>
-              </TableRow>
-            )}
-            {data.entries.map((entry) => (
-              <TableRow key={entry.entryId}>
-                <TableCell>{entry.date}</TableCell>
-                <TableCell>{entry.buyerName}</TableCell>
-                <TableCell>{entry.lines.map((l) => `${l.itemName} (${l.quantity} ${l.unit})`).join(', ')}</TableCell>
-                <TableCell align="right">{money(entry.total)}</TableCell>
-                <TableCell>
-                  <Chip size="small" label={entry.status} color={statusColor[entry.status]} title={entry.decisionNote ?? undefined} />
-                </TableCell>
-                {canDecide && (
-                  <TableCell>
-                    {entry.status === 'Pending' && !mayDecide(entry.buyerMemberId) && (
-                      <Typography variant="caption" color="text.secondary">
-                        Your own bazar
-                      </Typography>
-                    )}
-                    {entry.status === 'Pending' && mayDecide(entry.buyerMemberId) && (
-                      <Stack direction="row" spacing={1}>
-                        <Button size="small" onClick={() => act(() => bazarApi.approve(messId!, entry.entryId))}>
-                          Approve
-                        </Button>
-                        <Button
-                          size="small"
-                          color="error"
-                          onClick={() => {
-                            const reason = window.prompt('Why are you rejecting this bazar?')
-                            if (reason) void act(() => bazarApi.reject(messId!, entry.entryId, reason))
-                          }}
-                        >
-                          Reject
-                        </Button>
-                      </Stack>
-                    )}
-                  </TableCell>
-                )}
-              </TableRow>
-            ))}
-            {data.entries.length > 0 && (
-              <TableRow sx={{ '& td': { fontWeight: 700, borderTop: 2, borderTopColor: 'divider', bgcolor: 'action.hover' } }}>
-                <TableCell colSpan={3}>Total bazar (approved)</TableCell>
-                <TableCell align="right">{money(data.approvedTotal)}</TableCell>
-                <TableCell colSpan={canDecide ? 2 : 1} sx={{ color: 'text.secondary' }}>
-                  {data.pendingTotal > 0 ? `+ ${money(data.pendingTotal)} pending` : ''}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </Card>
-
-      <AddBazarDialog
-        open={open}
-        chooseBuyer={isManager || isCoHost}
-        onClose={() => setOpen(false)}
-        onSave={async (date, note, lines, buyer) => {
-          await bazarApi.create(messId!, date, note, lines, buyer)
-          setOpen(false)
-          await reload()
-        }}
-      />
-    </Stack>
-  )
-}
-
+/** The bazar memo: date, buyer and one line per item. */
 export function AddBazarDialog(props: {
   open: boolean
   /** The manager and co-hosts may record bazar someone else bought. */
@@ -165,7 +38,7 @@ export function AddBazarDialog(props: {
   onClose: () => void
   onSave: (date: string, note: string, lines: NewBazarLine[], buyerMemberId: string | null) => Promise<void>
 }) {
-  const { messId } = useApp()
+  const { messId, year, month } = useApp()
   const { data: names } = useLoad(() => catalogApi.itemNames(messId!), [messId, props.open])
   const { data: members } = useLoad(
     () => (props.chooseBuyer ? messApi.members(messId!) : Promise.resolve([])),
@@ -173,7 +46,7 @@ export function AddBazarDialog(props: {
   )
   const [buyer, setBuyer] = useState('')
   const known = names ?? []
-  const [date, setDate] = useState(todayIso())
+  const [date, setDate] = useState(startDate(year, month))
   const [note, setNote] = useState('')
   const [lines, setLines] = useState<NewBazarLine[]>([emptyLine()])
   const [error, setError] = useState<string | null>(null)

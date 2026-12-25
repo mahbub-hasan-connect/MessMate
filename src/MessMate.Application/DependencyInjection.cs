@@ -4,6 +4,7 @@ using MessMate.Application.Features.Bazar;
 using MessMate.Application.Features.Bills;
 using MessMate.Application.Features.Dashboard;
 using MessMate.Application.Features.Deposits;
+using MessMate.Application.Features.Files;
 using MessMate.Application.Features.Meals;
 using MessMate.Application.Features.Messes;
 using MessMate.Application.Features.Permissions;
@@ -27,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<ProfileService>();
         services.AddScoped<ProfileChangeService>();
         services.AddScoped<MessService>();
+        services.AddScoped<JoinRequestService>();
         services.AddScoped<MealService>();
         services.AddScoped<PermissionService>();
         services.AddScoped<AuditService>();
@@ -37,6 +39,7 @@ public static class DependencyInjection
         services.AddScoped<SettlementService>();
         services.AddScoped<DashboardService>();
         services.AddScoped<SignUpService>();
+        services.AddScoped<ProfileDocumentService>();
 
         // More use-case services are added here as later days add features
         // (membership, meals, bazar, ...).

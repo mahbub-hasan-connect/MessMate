@@ -5,6 +5,7 @@ import {
 } from '@mui/material'
 import { useState } from 'react'
 import { billApi } from '../api/endpoints'
+import { approvalsChanged, useReloadOnChange } from '../approvals'
 import { useApp } from '../auth/AppContext'
 import { PaymentStatusChip } from '../components/PaymentStatusChip'
 import { money, monthLabel, todayIso } from '../format'
@@ -19,6 +20,9 @@ export function RentDepositsSection() {
   const { messId, year, month } = useApp()
   const { data, error, reload: reloadMonth } = useLoad(() => billApi.month(messId!, year, month), [messId, year, month])
   const { data: rows, reload: reloadRows } = useLoad(() => billApi.members(messId!, year, month), [messId, year, month])
+  // Bills added or deleted in "Bills" change what is due here.
+  useReloadOnChange(reloadMonth)
+  useReloadOnChange(reloadRows)
   const [form, setForm] = useState({ memberId: '', amount: '', date: todayIso(), note: '' })
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
@@ -27,7 +31,7 @@ export function RentDepositsSection() {
     try {
       await action()
       setMessage({ type: 'success', text: success })
-      await Promise.all([reloadMonth(), reloadRows()])
+      approvalsChanged()
     } catch (e) {
       setMessage({ type: 'error', text: e instanceof Error ? e.message : 'Failed.' })
     }

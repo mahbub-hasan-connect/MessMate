@@ -34,7 +34,7 @@ export function RulesGate() {
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           Please read the rules of {mess.name} and accept them to continue.
         </Typography>
-        <Paper variant="outlined" sx={{ p: 2, maxHeight: 360, overflowY: 'auto', whiteSpace: 'pre-wrap', bgcolor: 'grey.50' }}>
+        <Paper variant="outlined" sx={{ p: 2, maxHeight: 360, overflowY: 'auto', whiteSpace: 'pre-wrap', bgcolor: 'action.hover' }}>
           <Typography variant="body2">{rules.content}</Typography>
         </Paper>
         <FormControlLabel

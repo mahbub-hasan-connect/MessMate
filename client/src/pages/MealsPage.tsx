@@ -4,9 +4,10 @@ import {
 } from '@mui/material'
 import { useState } from 'react'
 import { mealApi, messApi } from '../api/endpoints'
+import { approvalsChanged } from '../approvals'
 import { useApp } from '../auth/AppContext'
 import { DailyMealSheet } from '../components/DailyMealSheet'
-import { todayIso } from '../format'
+import { startDate, todayIso } from '../format'
 import { useLoad } from '../useLoad'
 import { useMess } from '../useMess'
 
@@ -18,7 +19,7 @@ export function MealsPage() {
   const { mess, isManager, isCoHost, reload: reloadMess } = useMess()
   const { data: board, error, reload } = useLoad(() => mealApi.board(messId!, year, month), [messId, year, month])
 
-  const [form, setForm] = useState({ memberId: '', from: todayIso(), to: todayIso(), count: 2 })
+  const [form, setForm] = useState({ memberId: '', from: startDate(year, month), to: startDate(year, month), count: 2 })
   const [message, setMessage] = useState<Message>(null)
   // What the Manager typed; null = show the saved setting.
   const [autoDraft, setAutoDraft] = useState<number | null>(null)
@@ -30,6 +31,7 @@ export function MealsPage() {
     try {
       await mealApi.set(messId!, { ...form, memberId: form.memberId || null })
       setMessage({ type: 'success', text: 'Meals saved.' })
+      approvalsChanged()
       await reload()
     } catch (e) {
       setMessage({ type: 'error', text: e instanceof Error ? e.message : 'Could not save meals.' })
@@ -76,7 +78,12 @@ export function MealsPage() {
 
   return (
     <Stack spacing={3}>
-      <DailyMealSheet onSaved={reload} />
+      <DailyMealSheet
+        onSaved={async () => {
+          approvalsChanged()
+          await reload()
+        }}
+      />
 
       <Card variant="outlined">
         <CardContent>

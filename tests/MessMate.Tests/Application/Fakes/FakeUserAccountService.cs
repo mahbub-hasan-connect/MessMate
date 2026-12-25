@@ -26,6 +26,12 @@ internal sealed class FakeUserAccountService : IUserAccountService
         return Task.FromResult(new AccountCreationResult(true, id, []));
     }
 
+    public Task<Guid?> FindIdByEmailAsync(string email, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_accounts.Where(a => a.Value.Equals(email, StringComparison.OrdinalIgnoreCase)).Select(a => (Guid?)a.Key).FirstOrDefault());
+
+    public Task<IReadOnlyDictionary<Guid, string>> GetEmailsAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, string>>(_accounts.Where(a => userIds.Contains(a.Key)).ToDictionary());
+
     public Task DeleteAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         _accounts.Remove(userId);

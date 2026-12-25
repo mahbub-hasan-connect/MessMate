@@ -5,8 +5,9 @@ import {
 } from '@mui/material'
 import { useState } from 'react'
 import { depositApi, messApi } from '../api/endpoints'
+import { approvalsChanged, useReloadOnChange } from '../approvals'
 import { useApp } from '../auth/AppContext'
-import { money, todayIso } from '../format'
+import { money, startDate } from '../format'
 import { useLoad } from '../useLoad'
 import { useMess } from '../useMess'
 
@@ -19,7 +20,8 @@ export function DepositsPage() {
   const { isManager } = useMess()
   const { data, error, reload } = useLoad(() => depositApi.month(messId!, year, month), [messId, year, month])
   const { data: members } = useLoad(() => messApi.members(messId!), [messId])
-  const [form, setForm] = useState({ memberId: '', amount: '', date: todayIso(), note: '' })
+  useReloadOnChange(reload)
+  const [form, setForm] = useState({ memberId: '', amount: '', date: startDate(year, month), note: '' })
   const [message, setMessage] = useState<string | null>(null)
   // A member id to show only their deposits; '' shows everyone.
   const [filter, setFilter] = useState('')
@@ -28,7 +30,7 @@ export function DepositsPage() {
     setMessage(null)
     try {
       await action()
-      await reload()
+      approvalsChanged()
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Failed.')
     }

@@ -19,6 +19,9 @@ internal sealed class FakeMemberProfileRepository : IMemberProfileRepository
         Task.FromResult<IReadOnlyList<MemberProfile>>(
             userIds.Where(_byUserId.ContainsKey).Select(id => _byUserId[id]).ToList());
 
+    public Task<IReadOnlyList<Guid>> FindUserIdsByPhoneAsync(string phone, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Guid>>(_byUserId.Values.Where(p => p.Phone == phone).Select(p => p.UserId).ToList());
+
     public void Add(MemberProfile profile) => _byUserId[profile.UserId] = profile;
 
     public List<ProfileChangeRequest> Changes { get; } = [];

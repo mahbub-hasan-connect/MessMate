@@ -47,7 +47,7 @@ public sealed class MessService(
         messRepository.Add(mess);
         await messRepository.SaveChangesAsync(cancellationToken);
 
-        return ToDetails(mess, mess.Manager!);
+        return MessDetailsResponse.From(mess, mess.Manager!);
     }
 
     /// <summary>Checks a new mess name with the same rules <see cref="Mess.Create"/> uses.</summary>
@@ -79,7 +79,7 @@ public sealed class MessService(
         var mess = await messRepository.GetRequiredAsync(messId, cancellationToken);
         var me = MessAccess.RequireActiveMember(mess, userId);
 
-        return ToDetails(mess, me);
+        return MessDetailsResponse.From(mess, me);
     }
 
     /// <summary>Publishes a new rules version (Manager only). Version numbers increase by 1.</summary>
@@ -115,13 +115,13 @@ public sealed class MessService(
             request.MealCutoffTime, request.RentNoticeDay, request.LowBalanceThreshold, request.AutoMealsPerDay);
         await messRepository.SaveChangesAsync(cancellationToken);
 
-        return ToDetails(mess, manager);
+        return MessDetailsResponse.From(mess, manager);
     }
 
     // ---------------------------------------------------------------- Joining
 
     /// <summary>
-    /// Shows a mess's name and current rules to someone holding its join code,
+    /// Shows a mess's name, Manager and current rules to someone holding its join code,
     /// so they can read the rules before accepting them and applying.
     /// </summary>
     public async Task<JoinPreviewResponse> PreviewByJoinCodeAsync(
@@ -129,7 +129,9 @@ public sealed class MessService(
         CancellationToken cancellationToken = default)
     {
         var mess = await LoadByJoinCodeAsync(joinCode, cancellationToken);
-        return new JoinPreviewResponse(mess.Id, mess.Name, RulesResponse.From(mess.CurrentRules));
+        var managerId = mess.Manager!.UserId;
+        var names = await profileRepository.GetNamesAsync([managerId], cancellationToken);
+        return JoinPreviewResponse.From(mess, names[managerId]);
     }
 
     /// <summary>
@@ -150,6 +152,13 @@ public sealed class MessService(
 
         var mess = await LoadByJoinCodeAsync(request.JoinCode, cancellationToken);
         var member = mess.JoinWithCode(userId, request.AcceptedRulesVersion, NowUtc);
+
+        // They got the code after asking: the open (or declined) request has no use any more.
+        if (await messRepository.FindLatestJoinRequestAsync(userId, cancellationToken) is { } asked
+            && asked.Status != JoinRequestStatus.Approved)
+        {
+            messRepository.RemoveJoinRequest(asked);
+        }
 
         await messRepository.SaveChangesAsync(cancellationToken);
 
@@ -181,7 +190,7 @@ public sealed class MessService(
         mess.AcceptCurrentRules(me.Id, NowUtc);
         await messRepository.SaveChangesAsync(cancellationToken);
 
-        return ToDetails(mess, me);
+        return MessDetailsResponse.From(mess, me);
     }
 
     /// <summary>
@@ -238,7 +247,7 @@ public sealed class MessService(
         mess.RegenerateJoinCode();
         await messRepository.SaveChangesAsync(cancellationToken);
 
-        return ToDetails(mess, manager);
+        return MessDetailsResponse.From(mess, manager);
     }
 
     // ---------------------------------------------------------------- Members
@@ -315,18 +324,4 @@ public sealed class MessService(
         var profiles = await profileRepository.FindByUserIdsAsync(userIds, cancellationToken);
         return profiles.ToDictionary(p => p.UserId);
     }
-
-    private static MessDetailsResponse ToDetails(Mess mess, MessMember me) => new(
-        mess.Id,
-        mess.Name,
-        me.Role == MemberRole.Manager ? mess.JoinCode : null,
-        mess.MealCutoffTime,
-        mess.RentNoticeDay,
-        mess.LowBalanceThreshold,
-        mess.AutoMealsPerDay,
-        RulesResponse.From(mess.CurrentRules),
-        mess.CurrentRules is null || me.HasAccepted(mess.CurrentRules),
-        me.Role,
-        me.IsCoHost,
-        me.Id);
 }

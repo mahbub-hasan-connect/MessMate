@@ -53,6 +53,11 @@ public sealed class Mess : BaseEntity
     /// </summary>
     public int AutoMealsPerDay { get; private set; }
 
+    /// <summary>
+    /// Whether people without the link or code may ask to join. The Manager can switch it off.
+    /// </summary>
+    public bool AcceptsJoinRequests { get; private set; } = true;
+
     /// <summary>All memberships of this mess, including past and pending ones.</summary>
     public IReadOnlyCollection<MessMember> Members => _members.AsReadOnly();
 
@@ -198,6 +203,73 @@ public sealed class Mess : BaseEntity
     {
         var member = ApplyToJoin(userId, acceptedRulesVersion, nowUtc);
         member.ActivateOnJoin(nowUtc);
+        return member;
+    }
+
+    /// <summary>Allows or stops new join requests; requests already waiting stay.</summary>
+    public void AllowJoinRequests(bool allow) => AcceptsJoinRequests = allow;
+
+    /// <summary>
+    /// Someone without the link or code asks to be let in. Nothing in the mess changes until
+    /// the Manager approves (<see cref="Admit"/>).
+    /// </summary>
+    /// <param name="userId">The person asking.</param>
+    /// <param name="note">Optional message to the Manager.</param>
+    /// <param name="acceptedRulesVersion">The rules version they ticked as accepted.</param>
+    /// <param name="nowUtc">The current time (UTC).</param>
+    public JoinRequest RequestToJoin(Guid userId, string? note, int? acceptedRulesVersion, DateTime nowUtc)
+    {
+        if (!AcceptsJoinRequests)
+        {
+            throw new DomainException("This mess takes no requests now. Ask the manager for the invite link.");
+        }
+
+        if (_members.Any(m => m.UserId == userId && m.IsActive))
+        {
+            throw new DomainException("You are already in this mess.");
+        }
+
+        if (CurrentRules is { } rules && acceptedRulesVersion != rules.Version)
+        {
+            throw new DomainException("You must accept the current mess rules before asking to join.");
+        }
+
+        return JoinRequest.Create(Id, userId, note, acceptedRulesVersion, nowUtc);
+    }
+
+    /// <summary>
+    /// The Manager approves a join request: the person becomes an Active member from now. If the rules
+    /// changed since they asked, they are recorded with the version they accepted and the app asks
+    /// them to accept the new one.
+    /// </summary>
+    public MessMember Admit(JoinRequest request, Guid managerUserId, DateTime nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (request.MessId != Id)
+        {
+            throw new DomainException("This request belongs to another mess.");
+        }
+
+        request.Approve(nowUtc);
+
+        var member = _members.SingleOrDefault(m => m.UserId == request.UserId);
+        if (member is null)
+        {
+            member = MessMember.CreateApplicant(Id, request.UserId, nowUtc);
+            _members.Add(member);
+        }
+        else
+        {
+            member.Reapply(nowUtc);
+        }
+
+        if (_rules.SingleOrDefault(r => r.Version == request.AcceptedRulesVersion) is { } accepted)
+        {
+            member.AcceptRules(accepted, nowUtc);
+        }
+
+        member.Approve(managerUserId);
+        member.Activate(nowUtc);
         return member;
     }
 

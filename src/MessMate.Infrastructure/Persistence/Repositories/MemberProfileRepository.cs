@@ -24,6 +24,10 @@ internal sealed class MemberProfileRepository(AppDbContext dbContext) : IMemberP
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<Guid>> FindUserIdsByPhoneAsync(string phone, CancellationToken cancellationToken = default) =>
+        await dbContext.MemberProfiles.Where(p => p.Phone == phone).Select(p => p.UserId).ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
     public void Add(MemberProfile profile) => dbContext.MemberProfiles.Add(profile);
 
     /// <inheritdoc />

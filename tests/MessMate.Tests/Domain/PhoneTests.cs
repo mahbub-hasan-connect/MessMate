@@ -49,4 +49,35 @@ public class PhoneTests
         var error = Assert.Throws<DomainException>(() => Check(phone));
         Assert.Contains("must start with 013", error.Message);
     }
+
+    private static MemberProfile Create(string own, string guardian, string emergency) =>
+        MemberProfile.Create(Guid.NewGuid(), new MemberProfileDetails(
+            "Alice", own, "Dhaka", "Guardian", guardian, "Emergency", emergency, "Dhaka University"));
+
+    [Theory]
+    [InlineData("01711111111", "01733333333", "Guardian phone")]
+    [InlineData("017-1111 1111", "01733333333", "Guardian phone")] // the same number typed differently
+    [InlineData("01722222222", "01711111111", "Emergency contact phone")]
+    public void ContactPhone_SameAsOwnPhone_IsRejected(string guardian, string emergency, string field)
+    {
+        var error = Assert.Throws<DomainException>(() => Create("01711111111", guardian, emergency));
+        Assert.Contains($"{field} cannot be the member's own", error.Message);
+    }
+
+    [Fact]
+    public void GuardianAndEmergencyPhone_MayBeTheSame()
+    {
+        var profile = Create("01711111111", "01722222222", "01722222222");
+        Assert.Equal(profile.GuardianPhone, profile.EmergencyContactPhone);
+    }
+
+    [Fact]
+    public void Update_WithOwnPhoneAsGuardian_LeavesTheProfileUnchanged()
+    {
+        var profile = Create("01711111111", "01722222222", "01733333333");
+        Assert.Throws<DomainException>(() => profile.Update(new MemberProfileDetails(
+            "New name", "01722222222", "Dhaka", "Guardian", "01722222222", "Emergency", "01733333333", "Dhaka University")));
+        Assert.Equal("Alice", profile.FullName);
+        Assert.Equal("01711111111", profile.Phone);
+    }
 }

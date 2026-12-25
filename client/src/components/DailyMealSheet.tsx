@@ -5,7 +5,7 @@ import {
 import { useState } from 'react'
 import { mealApi } from '../api/endpoints'
 import { useApp } from '../auth/AppContext'
-import { todayIso } from '../format'
+import { startDate } from '../format'
 import { useLoad } from '../useLoad'
 import { useMess } from '../useMess'
 
@@ -14,7 +14,8 @@ import { useMess } from '../useMess'
  * The manager and co-hosts can edit every row; a normal member sees everyone but can only edit their own row.
  */
 export function DailyMealSheet({ onSaved }: { onSaved: () => Promise<void> }) {
-  const [date, setDate] = useState(todayIso())
+  const { year, month } = useApp()
+  const [date, setDate] = useState(startDate(year, month))
 
   return (
     <Card variant="outlined">

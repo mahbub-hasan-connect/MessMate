@@ -1,8 +1,8 @@
 // One function per API endpoint the UI uses.
-import { api } from './client'
+import { api, apiBlob, apiUpload } from './client'
 import type {
-  AuthResponse, BazarEntry, BazarMonth, Bill, BillCategory, BillMonth, BillPayment, Dashboard, DayMeals, DepositMonth,
-  ItemCategory, ItemNameSuggestion, JoinPreview, MealBoard, MeasureUnit, Member, MemberBillsRow, MemberDetails, MessDetails,
+  AuditEntry, AuthResponse, BazarEntry, BazarMonth, Bill, BillCategory, BillMonth, BillPayment, Dashboard, DayMeals, DepositMonth,
+  DocumentKind, ItemCategory, ItemNameSuggestion, JoinPreview, MealBoard, MeasureUnit, JoinRequest, MyJoinRequest, Member, MemberBillsRow, MemberDetails, MemberDocument, MessDetails,
   MessSettings, MessSummary, MyBills, MyDashboard, MyProfile, Profile, ProfileChange, ProfileChangeResult, ProfileRequest,
   Rules, SignUpMode, SignUpResponse,
 } from './types'
@@ -21,6 +21,8 @@ export const authApi = {
     messName: string | null
     joinCode: string | null
     acceptedRulesVersion: number | null
+    requestMessId: string | null
+    requestNote: string | null
   }) => api<SignUpResponse>('/auth/signup', { method: 'POST', body }),
 }
 
@@ -45,6 +47,17 @@ export const messApi = {
   preview: (joinCode: string) => api<JoinPreview>(`/messes/join/${encodeURIComponent(joinCode)}`),
   join: (joinCode: string, acceptedRulesVersion: number | null) =>
     api('/messes/join', { method: 'POST', body: { joinCode, acceptedRulesVersion } }),
+  /** Messes whose manager has exactly this phone number or email. */
+  findByManager: (contact: string) => api<JoinPreview[]>('/messes/find-by-manager', { method: 'POST', body: { contact } }),
+  requestToJoin: (messId: string, note: string | null, acceptedRulesVersion: number | null) =>
+    api<MyJoinRequest>('/messes/join-requests', { method: 'POST', body: { messId, note, acceptedRulesVersion } }),
+  myRequest: () => api<MyJoinRequest | null>('/messes/join-requests/mine'),
+  cancelMyRequest: () => api('/messes/join-requests/mine', { method: 'DELETE' }),
+  joinRequests: (messId: string) => api<JoinRequest[]>(`/messes/${messId}/join-requests`),
+  decideJoinRequest: (messId: string, requestId: string, approve: boolean) =>
+    api(`/messes/${messId}/join-requests/${requestId}/${approve ? 'approve' : 'reject'}`, { method: 'POST' }),
+  allowJoinRequests: (messId: string, allow: boolean) =>
+    api<MessDetails>(`/messes/${messId}/join-requests/allowed`, { method: 'PUT', body: { allow } }),
   acceptRules: (messId: string) => api<MessDetails>(`/messes/${messId}/rules/accept`, { method: 'POST' }),
   publishRules: (messId: string, content: string) => api<Rules>(`/messes/${messId}/rules`, { method: 'POST', body: { content } }),
   regenerateJoinCode: (messId: string) => api<MessDetails>(`/messes/${messId}/join-code`, { method: 'POST' }),
@@ -136,4 +149,20 @@ export const billApi = {
   pay: (messId: string, body: { memberId: string; year: number; month: number; amount: number | null; date: string; note: string | null }) =>
     api<BillPayment>(`/messes/${messId}/bills/payments`, { method: 'POST', body }),
   removePayment: (messId: string, paymentId: string) => api(`/messes/${messId}/bills/payments/${paymentId}`, { method: 'DELETE' }),
+}
+
+export const auditApi = {
+  recent: (messId: string, take = 50) => api<AuditEntry[]>(`/messes/${messId}/audit?take=${take}`),
+}
+
+/** Optional identity documents: JPG, PNG or PDF, at most 5 MB each. */
+export const documentApi = {
+  mine: () => api<MemberDocument[]>('/profile/documents'),
+  upload: (kind: DocumentKind, file: File) => apiUpload<MemberDocument>(`/profile/documents/${kind}`, file),
+  remove: (kind: DocumentKind) => api<void>(`/profile/documents/${kind}`, { method: 'DELETE' }),
+  myFile: (kind: DocumentKind) => apiBlob(`/profile/documents/${kind}/file`),
+  /** A member's documents (manager only). */
+  ofMember: (messId: string, memberId: string) => api<MemberDocument[]>(`/messes/${messId}/members/${memberId}/documents`),
+  memberFile: (messId: string, memberId: string, kind: DocumentKind) =>
+    apiBlob(`/messes/${messId}/members/${memberId}/documents/${kind}/file`),
 }

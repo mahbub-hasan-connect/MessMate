@@ -1,12 +1,15 @@
 import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material'
 import { useEffect, useState } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { matchPath, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { ApiError } from './api/client'
 import { messApi, profileApi } from './api/endpoints'
+import type { MyJoinRequest } from './api/types'
 import { useApp } from './auth/AppContext'
 import { RulesGate } from './components/RulesGate'
+import { keepInvite, keptInvite } from './invite'
 import { ManagerHome } from './pages/ManagerHome'
 import { MemberHome } from './pages/MemberHome'
+import { JoinWaitingPage } from './pages/JoinWaitingPage'
 import { MessPickerPage } from './pages/MessPickerPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { SignInPage } from './pages/SignInPage'
@@ -25,7 +28,17 @@ const Loading = () => (
  * you are in several messes or none.
  */
 export default function App() {
-  const { isSignedIn } = useApp()
+  const { isSignedIn, selectMess } = useApp()
+  const navigate = useNavigate()
+  // Someone who is already logged in opened an invite link: show the mess picker with its code.
+  const [openedInvite] = useState(() => (isSignedIn ? matchPath('/join/:code', window.location.pathname)?.params.code : undefined))
+
+  useEffect(() => {
+    if (!openedInvite) return
+    keepInvite(openedInvite)
+    selectMess(null)
+    navigate('/', { replace: true })
+  }, [openedInvite, selectMess, navigate])
 
   if (!isSignedIn) {
     return (
@@ -33,6 +46,7 @@ export default function App() {
         <Route path="/" element={<SignInPage />} />
         <Route path="/signin" element={<Navigate to="/" replace />} />
         <Route path="/signup" element={<SignUpPage />} />
+        <Route path="/join/:code" element={<SignUpPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     )
@@ -58,20 +72,29 @@ function SignedIn() {
       })
   }, [signOut])
 
+  const [waiting, setWaiting] = useState<MyJoinRequest | null>(null)
+  const isPending = waiting?.status === 'Pending'
+
   useEffect(() => {
     if (checkedMesses || messId || !hasProfile) return
-    messApi
-      .mine()
-      .then((messes) => {
+    Promise.all([messApi.mine(), messApi.myRequest()])
+      .then(([messes, request]) => {
+        setCheckedMesses(true)
+        if (keptInvite()) return // came with an invite link: the mess picker has it filled in
         const active = messes.filter((m) => m.myStatus === 'Active')
+        const stillPending = isPending && request?.status === 'Pending'
+        // A request keeps someone on the waiting page, unless they already live in a mess.
+        if (request && (active.length === 0 || stillPending)) return setWaiting(request)
+        setWaiting(null)
         if (active.length === 1) selectMess(active[0].messId)
       })
-      .finally(() => setCheckedMesses(true))
-  }, [checkedMesses, messId, hasProfile, selectMess])
+      .catch(() => setCheckedMesses(true))
+  }, [checkedMesses, messId, hasProfile, selectMess, isPending])
 
   if (hasProfile === null) return <Loading />
   if (!hasProfile) return <ProfilePage onDone={() => setHasProfile(true)} />
-  if (!messId) return checkedMesses ? <MessPickerPage /> : <Loading />
+  if (!messId && waiting) return <JoinWaitingPage request={waiting} onLeave={() => setWaiting(null)} onCheck={() => setCheckedMesses(false)} />
+  if (!messId) return checkedMesses ? <MessPickerPage onRequested={setWaiting} /> : <Loading />
 
   return (
     <MessProvider key={messId}>

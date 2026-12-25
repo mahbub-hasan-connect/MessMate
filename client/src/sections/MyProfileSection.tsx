@@ -1,12 +1,15 @@
 import { Alert, Box, Button, Card, CardContent, LinearProgress, Stack, Typography } from '@mui/material'
 import { useState } from 'react'
 import { profileApi } from '../api/endpoints'
+import { approvalsChanged } from '../approvals'
 import { useApp } from '../auth/AppContext'
-import { MessCodeCard } from '../components/MessCodeCard'
+import { MyDocuments } from '../components/DocumentList'
+import { InviteCard } from '../components/InviteCard'
 import { ProfileFields } from '../components/ProfileFields'
-import { fromProfile, toProfileRequest, type ProfileForm } from '../components/profileForm'
+import { fromProfile, phonesValid, toProfileRequest, type ProfileForm } from '../components/profileForm'
 import { ProfileView } from '../components/ProfileView'
 import { localDate } from '../format'
+import { Panel } from '../shell/ui'
 import { useLoad } from '../useLoad'
 import { useMess } from '../useMess'
 
@@ -31,6 +34,7 @@ export function MyProfileSection() {
         type: 'success',
         text: result.applied ? 'Profile updated.' : 'Change sent. Your manager will approve it; until then your old details stay.',
       })
+      approvalsChanged()
       await reload()
     } catch (e) {
       setMessage({ type: 'error', text: e instanceof Error ? e.message : 'Could not save.' })
@@ -39,7 +43,7 @@ export function MyProfileSection() {
 
   return (
     <Stack spacing={2}>
-      <MessCodeCard />
+      <InviteCard />
       {message && <Alert severity={message.type}>{message.text}</Alert>}
       {data.pendingChange && (
         <Alert severity="warning">
@@ -59,7 +63,7 @@ export function MyProfileSection() {
                 {isManager ? 'As the manager, your change is saved at once.' : 'Your manager must approve the change before it is saved.'}
               </Typography>
               <Stack direction="row" spacing={1}>
-                <Button variant="contained" onClick={save}>
+                <Button variant="contained" disabled={!phonesValid(form)} onClick={save}>
                   {isManager ? 'Save' : 'Send for approval'}
                 </Button>
                 <Button onClick={() => setForm(null)}>Cancel</Button>
@@ -80,6 +84,9 @@ export function MyProfileSection() {
           </Typography>
         </CardContent>
       </Card>
+      <Panel title="My Documents">
+        <MyDocuments />
+      </Panel>
     </Stack>
   )
 }

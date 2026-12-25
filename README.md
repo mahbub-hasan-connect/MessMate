@@ -24,7 +24,8 @@ with the meal money.
 
 | Area | Implemented |
 | --- | --- |
-| Sign-up | The first screen is a simple login (email, password, Log in) with a **Create new account** button that opens sign-up. Sign-up has **Join as Manager** (names a new mess) and **Join as Member** (types the mess's 8-character code), and needs **I agree to the Terms and Conditions** (the mess rules, opened from the link). One form creates the account, the personal profile and the mess membership, then opens the dashboard directly |
+| Sign-up | The first screen is a simple login (email, password, Log in) with a **Create new account** button that opens sign-up. Sign-up has **Join as Manager** (names a new mess) and **Join as Member**, and needs **I agree to the Terms and Conditions** (the mess rules, opened from the link). One form creates the account, the personal profile and the mess membership, then opens the dashboard directly |
+| Joining a mess | Three ways. **Invite link** (`/join/CODE`): whoever opens it and signs up is in at once; the manager sends it on WhatsApp or copies it. **Mess code**: the same 8-character code typed by hand; a new code also ends the old link. **Request**: a person finds the mess by the manager's exact phone number or email (never by mess name) and waits outside until the manager approves or declines on the Members page. The manager can switch requests off |
 | Mess rules | New messes start with a default "Resident Rules and Agreement". Joining shows the rules and needs an "I agree" tick. The manager can edit them; each edit is a new version that every member must accept again |
 | Roles | Manager, **co-hosts** (any number; they may enter meals and bazar for everyone and nothing else) and members. The manager can remove a member who left and make a new join code |
 | Meals | Whole or half meals (e.g. 1.5). Daily entry sheet for everyone, date ranges (e.g. 0 meals while away), optional auto count per day, members change their own meals until a cut-off time the night before. No meals before the day a member moved in |
@@ -33,7 +34,8 @@ with the meal money.
 | Bills | Flat rent, gas, electricity, water, internet, cook, Eid bonus, and any bill the manager names (Cleaning, Security...). A totals board, then a member board: each bill splits equally by default, or with **custom amounts** for some members (e.g. the master bedroom) while the rest split the remainder. Payments per member with Paid / Partly paid / Due, "mark paid", and copying last month's bills |
 | Settlement | Meal rate, each member's cost and balance (running estimate while the month is open), closing a finished month locks its records |
 | Dashboards | One scrolling page per account with a sidebar that highlights the section on screen. Meal dashboard for everyone (meal rate, total meals, expense, total meal deposit, net balance, members' meal balances, then spending by date and by item with % per item); each member has a "My meal account" and a "My rent & bills" board |
-| Privacy | Members see the shared meal account only. Personal details, rent and bill shares are returned only to the member themselves and the manager; the API answers 403 otherwise. Profile changes by a member wait for the manager's approval |
+| Documents | On their profile a member can upload an NID card, birth certificate, job ID card and student ID card (all optional; JPG, PNG or PDF, up to 5 MB each). Only the member and the manager can open them. Files are kept outside the web folder, in `App_Data/uploads` (setting `FileStorage:Root`) |
+| Privacy | Members see the shared meal account only. Personal details, documents, rent and bill shares are returned only to the member themselves and the manager; the API answers 403 otherwise. Profile changes by a member wait for the manager's approval |
 | Audit log | Every change to meals, bazar, deposits, bills and month closing is recorded (who, when, before, after) |
 
 ## Screenshots

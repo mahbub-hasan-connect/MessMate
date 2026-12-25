@@ -31,6 +31,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     /// <summary>Personal profiles of users.</summary>
     public DbSet<MemberProfile> MemberProfiles => Set<MemberProfile>();
 
+    /// <summary>Uploaded identity documents (NID, birth certificate, job and student ID cards).</summary>
+    public DbSet<MemberDocument> MemberDocuments => Set<MemberDocument>();
+
     /// <summary>Every published version of every mess's rules.</summary>
     public DbSet<MessRules> MessRulesVersions => Set<MessRules>();
 
@@ -39,6 +42,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
 
     /// <summary>Members' requests to change their personal details, decided by the Manager.</summary>
     public DbSet<ProfileChangeRequest> ProfileChangeRequests => Set<ProfileChangeRequest>();
+
+    /// <summary>People asking to join a mess, decided by its Manager.</summary>
+    public DbSet<JoinRequest> JoinRequests => Set<JoinRequest>();
 
     /// <summary>Months of each mess (open or closed).</summary>
     public DbSet<MonthPeriod> MonthPeriods => Set<MonthPeriod>();

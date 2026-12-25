@@ -54,7 +54,7 @@ export function RulesSection() {
           ) : (
             <>
               {rules ? (
-                <Paper variant="outlined" sx={{ p: 2, whiteSpace: 'pre-wrap', bgcolor: 'grey.50' }}>
+                <Paper variant="outlined" sx={{ p: 2, whiteSpace: 'pre-wrap', bgcolor: 'action.hover' }}>
                   <Typography variant="body2">{rules.content}</Typography>
                 </Paper>
               ) : (

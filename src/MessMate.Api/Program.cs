@@ -1,5 +1,7 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using MessMate.Api.Controllers;
 using MessMate.Api.ExceptionHandling;
 using MessMate.Api.OpenApi;
 using MessMate.Application;
@@ -59,6 +61,18 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
+// The search by a Manager's phone or email is open to visitors: 20 tries a minute for each address.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            new { detail = "Too many tries. Wait a minute and try again." }, cancellationToken);
+    options.AddPolicy(JoinRequestsController.SearchLimit, httpContext => RateLimitPartition.GetFixedWindowLimiter(
+        httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
+});
+
 var app = builder.Build();
 
 // ---- HTTP pipeline (order matters) -------------------------------------------
@@ -79,6 +93,7 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 
 app.Run();
