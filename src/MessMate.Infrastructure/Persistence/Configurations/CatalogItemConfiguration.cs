@@ -17,8 +17,9 @@ internal sealed class CatalogItemConfiguration : IEntityTypeConfiguration<Catalo
         builder.Property(i => i.Category).HasConversion<string>().HasMaxLength(20);
         builder.Property(i => i.BaseUnit).HasConversion<string>().HasMaxLength(20);
 
-        // Item names are unique per mess (SQL Server's default collation ignores case,
-        // matching the check in CatalogService).
+        // Item names are unique per mess, ignoring case like the check in CatalogService.
+        // PostgreSQL compares text case-sensitively unless the column says otherwise.
+        builder.Property(i => i.Name).UseCollation(AppDbContext.CaseInsensitive);
         builder.HasIndex(i => new { i.MessId, i.Name }).IsUnique();
 
         builder.HasOne<Mess>()

@@ -8,12 +8,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="9.*" />
     <!-- JWT bearer authentication handler, used to validate tokens issued by /api/auth/login. -->
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.*" />
     <!-- Needed only at design time for Add-Migration / Update-Database. -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.15">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.16">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>

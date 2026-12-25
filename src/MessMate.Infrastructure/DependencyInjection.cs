@@ -40,7 +40,10 @@ public static class DependencyInjection
         // One shared clock for the whole app; tests can replace it with a fake time.
         services.AddSingleton(TimeProvider.System);
 
-        services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
+        services.AddDbContext<AppDbContext>(options => options.UseNpgsql(
+            PostgresConnectionString.Parse(connectionString),
+            // A free cloud database sleeps when idle and drops open connections; try again instead of failing.
+            npgsql => npgsql.EnableRetryOnFailure()));
 
         // ---- Identity: account creation, password hashing, lockout -------------------
         // AddIdentityCore (not the full AddIdentity) because we don't use cookie sign-in
@@ -83,9 +86,16 @@ public static class DependencyInjection
         services.AddScoped<IMemberDocumentRepository, MemberDocumentRepository>();
 
         // ---- File storage (identity documents) --------------------------------------------
-        services.Configure<FileStorageSettings>(configuration.GetSection(FileStorageSettings.SectionName));
-        services.AddSingleton<IFileStore, LocalFileStore>();
+        services.AddScoped<IFileStore, DatabaseFileStore>();
 
         return services;
+    }
+
+    /// <summary>Applies migrations the database does not have yet; creates the tables on an empty database.</summary>
+    /// <param name="services">The app's services.</param>
+    public static async Task MigrateDatabaseAsync(this IServiceProvider services)
+    {
+        await using var scope = services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
     }
 }

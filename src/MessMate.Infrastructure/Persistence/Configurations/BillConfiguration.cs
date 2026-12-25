@@ -33,11 +33,11 @@ internal sealed class BillConfiguration : IEntityTypeConfiguration<Bill>
             .HasForeignKey(b => b.MessId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Why Restrict: SQL Server refuses two cascade paths into one table
-        // (Mess → Bills and Mess → MonthPeriods → Bills).
+        // Why NoAction: these rows already go with the mess. PostgreSQL checks NoAction only when
+        // the whole delete is done, so removing a mess works whichever table it empties first.
         builder.HasOne<MonthPeriod>()
             .WithMany()
             .HasForeignKey(b => b.MonthPeriodId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.NoAction);
     }
 }

@@ -18,7 +18,7 @@ internal sealed class JoinRequestConfiguration : IEntityTypeConfiguration<JoinRe
         // Database safety net: a person has at most one open request, even if they press the button twice.
         builder.HasIndex(r => r.UserId, "UX_JoinRequests_OnePendingPerUser")
             .IsUnique()
-            .HasFilter($"[Status] = {(int)JoinRequestStatus.Pending}");
+            .HasFilter($"\"Status\" = {(int)JoinRequestStatus.Pending}");
 
         builder.HasOne<Mess>().WithMany().HasForeignKey(r => r.MessId).OnDelete(DeleteBehavior.Cascade);
     }

@@ -4,7 +4,7 @@ namespace MessMate.Application.Common.Interfaces;
 
 /// <summary>
 /// Persistence for <see cref="MemberProfile"/>, written against the Domain entity
-/// only. Application code never references EF Core or SQL Server directly — that
+/// only. Application code never references EF Core or PostgreSQL directly — that
 /// keeps the Application layer's use cases testable with a hand-written fake,
 /// with no database and no extra test packages required.
 /// </summary>

@@ -25,10 +25,10 @@ internal sealed class BazarLineConfiguration : IEntityTypeConfiguration<BazarLin
         // Consumption reports group by item.
         builder.HasIndex(l => l.ItemId);
 
-        // Restrict: an item with purchase history is archived, never deleted.
+        // NoAction: an item with purchase history is archived, never deleted on its own.
         builder.HasOne<CatalogItem>()
             .WithMany()
             .HasForeignKey(l => l.ItemId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.NoAction);
     }
 }

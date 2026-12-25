@@ -1,5 +1,6 @@
 using MessMate.Domain.Common;
 using MessMate.Domain.Entities;
+using MessMate.Infrastructure.Files;
 using MessMate.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +9,7 @@ namespace MessMate.Infrastructure.Persistence;
 
 /// <summary>
 /// The EF Core database context: the single gateway between the domain entities
-/// and the SQL Server database.
+/// and the PostgreSQL database.
 /// </summary>
 /// <remarks>
 /// Inherits from <see cref="IdentityUserContext{TUser, TKey}"/> (not the plain
@@ -22,6 +23,9 @@ namespace MessMate.Infrastructure.Persistence;
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimeProvider timeProvider)
     : IdentityUserContext<ApplicationUser, Guid>(options)
 {
+    /// <summary>Name of the database collation that treats "Rice" and "rice" as the same text.</summary>
+    internal const string CaseInsensitive = "case_insensitive";
+
     /// <summary>All messes.</summary>
     public DbSet<Mess> Messes => Set<Mess>();
 
@@ -33,6 +37,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
 
     /// <summary>Uploaded identity documents (NID, birth certificate, job and student ID cards).</summary>
     public DbSet<MemberDocument> MemberDocuments => Set<MemberDocument>();
+
+    /// <summary>The bytes of uploaded files.</summary>
+    internal DbSet<StoredFile> StoredFiles => Set<StoredFile>();
 
     /// <summary>Every published version of every mess's rules.</summary>
     public DbSet<MessRules> MessRulesVersions => Set<MessRules>();
@@ -101,6 +108,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
         // Configures ASP.NET Identity's own tables (AspNetUsers, AspNetUserClaims, etc.) first.
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.HasCollation(CaseInsensitive, locale: "und-u-ks-level2", provider: "icu", deterministic: false);
+
         // Picks up every IEntityTypeConfiguration class in this project (see Configurations folder),
         // so each entity's table setup lives in its own small file.
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
@@ -124,6 +133,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     {
         // Money in BDT: up to 16 digits before the point and 2 after (e.g. 12345.67).
         configurationBuilder.Properties<decimal>().HavePrecision(18, 2);
+
+        // PostgreSQL's "timestamp with time zone" accepts only UTC values.
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
     }
 
     /// <summary>

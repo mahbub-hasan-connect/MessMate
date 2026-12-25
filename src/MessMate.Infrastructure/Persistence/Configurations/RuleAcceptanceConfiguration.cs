@@ -13,13 +13,12 @@ internal sealed class RuleAcceptanceConfiguration : IEntityTypeConfiguration<Rul
         builder.ToTable("RuleAcceptances");
         builder.HasKey(a => a.Id);
 
-        // Why Restrict: SQL Server refuses two cascade paths into one table
-        // (Mess → Members → Acceptances and Mess → Rules → Acceptances).
-        // Acceptances are already removed through the member cascade.
+        // Why NoAction: these rows already go with the member. PostgreSQL checks NoAction only when
+        // the whole delete is done, so removing a mess works whichever table it empties first.
         builder.HasOne<MessRules>()
             .WithMany()
             .HasForeignKey(a => a.MessRulesId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.NoAction);
 
         // A member accepts each rules version at most once.
         builder.HasIndex(a => new { a.MessMemberId, a.MessRulesId }).IsUnique();

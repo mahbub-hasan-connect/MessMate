@@ -38,7 +38,7 @@ internal sealed class MessMemberConfiguration : IEntityTypeConfiguration<MessMem
         // even if two requests try to promote someone at the same moment.
         builder.HasIndex(m => m.MessId, "UX_MessMembers_OneActiveManager")
             .IsUnique()
-            .HasFilter($"[Role] = '{MemberRole.Manager}' AND [Status] = '{MembershipStatus.Active}'");
+            .HasFilter($"\"Role\" = '{MemberRole.Manager}' AND \"Status\" = '{MembershipStatus.Active}'");
 
         builder.HasMany(m => m.RuleAcceptances)
             .WithOne()
