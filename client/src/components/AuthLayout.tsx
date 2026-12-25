@@ -1,31 +1,40 @@
+import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import DarkModeIcon from '@mui/icons-material/DarkMode'
 import LightModeIcon from '@mui/icons-material/LightMode'
-import { Box, Card, CardContent, Stack, Switch, Typography } from '@mui/material'
-import type { ReactNode } from 'react'
+import { Box, Button, Card, CardContent, Stack, Switch, Typography } from '@mui/material'
+import { useEffect, type ReactNode } from 'react'
+import { Link as RouterLink } from 'react-router-dom'
+import { useApp } from '../auth/AppContext'
 import { Backdrop } from '../shell/ui'
 import { useThemeMode } from '../shell/themeMode'
+import { SiteFooter } from './SiteFooter'
 
-const YEAR = new Date().getFullYear()
-
-/** The blue page behind log in, sign up and choosing a mess, with the light / dark switch on top. */
+/** The blue page behind log in, sign up and choosing a mess, with the light / dark switch on top and, for visitors, the way back home. */
 export function AuthFrame({ children }: { children: ReactNode }) {
+  const { isSignedIn } = useApp()
+  // The home page is long: without this, its scroll position stays when a visitor opens log in.
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [])
+
   return (
     <Box sx={{ position: 'relative', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Backdrop />
-      <Box component="header" sx={{ position: 'relative', display: 'flex', justifyContent: 'flex-end', px: { xs: 1.5, md: 3 }, pt: 1.5 }}>
+      <Box component="header" sx={{ position: 'relative', display: 'flex', alignItems: 'center', px: { xs: 1.5, md: 3 }, pt: 1.5 }}>
+        {!isSignedIn && <Button component={RouterLink} to="/" startIcon={<ArrowBackIcon />}>Home</Button>}
+        <Box sx={{ flexGrow: 1 }} />
         <ModeSwitch />
       </Box>
-      <Box component="main" sx={{ position: 'relative', flexGrow: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', px: 2 }}>
+      <Box component="main" sx={{ position: 'relative', flexGrow: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', px: 2, pb: 4 }}>
         {children}
       </Box>
-      <Typography variant="caption" component="footer" sx={{ position: 'relative', textAlign: 'center', color: 'text.secondary', py: 2 }}>
-        © {YEAR} MessMate · Developed by Md. Mahbub Hasan
-      </Typography>
+      <SiteFooter />
     </Box>
   )
 }
 
-function ModeSwitch() {
+/** Light or dark, as an icon and a switch. */
+export function ModeSwitch() {
   const { mode, setMode } = useThemeMode()
   return (
     <Stack direction="row" sx={{ alignItems: 'center' }}>

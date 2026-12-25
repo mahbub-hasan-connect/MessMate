@@ -9,12 +9,13 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { authApi } from '../api/endpoints'
 import { useApp } from '../auth/AppContext'
 import { AuthFrame, AuthName } from '../components/AuthLayout'
+import { PasswordField } from '../components/PasswordField'
 
 /** Softly filled inputs with a blue icon. */
 const INPUT_SX = { '& .MuiOutlinedInput-root': { bgcolor: 'action.hover' }, '& .MuiInputAdornment-root': { color: 'primary.main' } }
 
 /**
- * The first screen, a simple login in the members' blue look: the app name and one line on the left,
+ * A simple login in the members' blue look: the app name and one line on the left,
  * and a white card on the right with email, password, Log in, "Forgotten password?" (centred) and,
  * under a line, an outlined "Create new account" button that opens the sign-up form.
  */
@@ -70,17 +71,14 @@ export function SignInPage() {
                   input: { startAdornment: <InputAdornment position="start"><MailOutlineRoundedIcon fontSize="small" /></InputAdornment> },
                 }}
               />
-              <TextField
+              <PasswordField
                 placeholder="Password"
-                type="password"
+                ariaLabel="Password"
+                startIcon={<LockOutlineRoundedIcon fontSize="small" />}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 sx={INPUT_SX}
-                slotProps={{
-                  htmlInput: { 'aria-label': 'Password' },
-                  input: { startAdornment: <InputAdornment position="start"><LockOutlineRoundedIcon fontSize="small" /></InputAdornment> },
-                }}
               />
               {error && <Alert severity="error">{error}</Alert>}
               <Button

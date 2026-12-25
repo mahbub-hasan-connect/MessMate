@@ -12,6 +12,7 @@ import type { JoinPreview } from '../api/types'
 import { useApp } from '../auth/AppContext'
 import { AuthLayout } from '../components/AuthLayout'
 import { FoundMess, JoinChoice, type JoinTarget } from '../components/JoinChoice'
+import { PasswordField } from '../components/PasswordField'
 import { ProfileFields } from '../components/ProfileFields'
 import { emptyProfile, phonesValid, toProfileRequest } from '../components/profileForm'
 import { DEFAULT_TERMS } from '../defaultTerms'
@@ -181,11 +182,10 @@ export function SignUpPage() {
           </Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <TextField fullWidth size="small" label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            <TextField
+            <PasswordField
               fullWidth
               size="small"
               label="Password"
-              type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               helperText="At least 8 characters, with upper case, lower case and a digit."
@@ -236,7 +236,7 @@ export function SignUpPage() {
         >
           {role === 'manager' ? 'Sign up' : target?.how === 'request' ? 'Sign up and send request' : 'Sign up and join'}
         </Button>
-        <Link component={RouterLink} to="/" onClick={() => target?.how === 'code' && keepInvite(target.code)} underline="hover" sx={{ alignSelf: 'center' }}>
+        <Link component={RouterLink} to="/signin" onClick={() => target?.how === 'code' && keepInvite(target.code)} underline="hover" sx={{ alignSelf: 'center' }}>
           Already have an account?
         </Link>
       </Stack>
