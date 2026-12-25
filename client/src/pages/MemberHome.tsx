@@ -2,6 +2,7 @@ import CalendarIcon from '@mui/icons-material/CalendarMonthOutlined'
 import HomeIcon from '@mui/icons-material/Home'
 import PersonIcon from '@mui/icons-material/AccountCircleOutlined'
 import RentIcon from '@mui/icons-material/HomeOutlined'
+import SettingsIcon from '@mui/icons-material/SettingsOutlined'
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCartOutlined'
 import WalletIcon from '@mui/icons-material/AccountBalanceWalletOutlined'
 import HomeWorkIcon from '@mui/icons-material/HomeWorkOutlined'
@@ -29,6 +30,7 @@ const MENU: ComponentProps<typeof AppLayout>['menu'] = [
   { page: 'bazar', label: 'My Bazar', icon: <ShoppingCartIcon /> },
   { page: 'rent-bills', label: 'My Rent & Bills', icon: <RentIcon /> },
   { page: 'my-profile', label: 'My Profile', icon: <PersonIcon /> },
+  { page: 'mess-settings', label: 'Settings', icon: <SettingsIcon /> },
 ]
 
 /**
@@ -61,7 +63,6 @@ function Member() {
       searchable={[
         { label: 'Members Balance', group: 'Pages', page: 'dashboard', tab: 'mess' },
         { label: 'Notifications', group: 'Pages', page: 'notifications' },
-        { label: 'Settings', group: 'Pages', page: 'mess-settings' },
         ...myItems.map((name) => ({ label: name, group: 'My bazar this month', page: 'bazar' as const, search: name })),
       ]}
       card={<MyMessCard name={mess?.name ?? ''} />}

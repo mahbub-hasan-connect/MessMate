@@ -30,9 +30,6 @@ function ModeSwitch() {
   return (
     <Stack direction="row" sx={{ alignItems: 'center' }}>
       {mode === 'light' ? <LightModeIcon fontSize="small" sx={{ color: '#e09a2b' }} /> : <DarkModeIcon fontSize="small" color="primary" />}
-      <Typography variant="body2" color="text.secondary" sx={{ ml: 0.5 }}>
-        {mode === 'light' ? 'Light' : 'Dark'}
-      </Typography>
       <Switch checked={mode === 'dark'} onChange={(e) => setMode(e.target.checked ? 'dark' : 'light')} slotProps={{ input: { 'aria-label': 'Dark mode' } }} />
     </Stack>
   )

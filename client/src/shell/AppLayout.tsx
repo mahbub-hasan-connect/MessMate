@@ -6,7 +6,6 @@ import LogoutIcon from '@mui/icons-material/Logout'
 import MenuIcon from '@mui/icons-material/Menu'
 import NotificationsIcon from '@mui/icons-material/NotificationsOutlined'
 import SearchIcon from '@mui/icons-material/Search'
-import SettingsIcon from '@mui/icons-material/SettingsOutlined'
 import {
   Alert, Autocomplete, Badge, Box, ButtonBase, Drawer, IconButton, InputAdornment, LinearProgress,
   ListItemIcon, Menu, MenuItem, Snackbar, Stack, Switch, TextField, Typography,
@@ -149,9 +148,6 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
       <Box sx={{ flexGrow: 1 }} />
       <Stack direction="row" sx={{ alignItems: 'center', flexShrink: 0 }}>
         {mode === 'light' ? <LightModeIcon fontSize="small" sx={{ color: '#e09a2b', display: { xs: 'none', sm: 'block' } }} /> : <DarkModeIcon fontSize="small" color="primary" sx={{ display: { xs: 'none', sm: 'block' } }} />}
-        <Typography variant="body2" color="text.secondary" sx={{ ml: 0.5, display: { xs: 'none', lg: 'block' } }}>
-          {mode === 'light' ? 'Light' : 'Dark'}
-        </Typography>
         <Switch checked={mode === 'dark'} onChange={(e) => setMode(e.target.checked ? 'dark' : 'light')} slotProps={{ input: { 'aria-label': 'Dark mode' } }} />
       </Stack>
       <IconButton onClick={() => go('notifications')} aria-label={`Notifications: ${unread} unread`}>
@@ -177,12 +173,6 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
             <AccountCircleIcon fontSize="small" />
           </ListItemIcon>
           My profile
-        </MenuItem>
-        <MenuItem onClick={() => { setAnchor(null); go('mess-settings') }}>
-          <ListItemIcon>
-            <SettingsIcon fontSize="small" />
-          </ListItemIcon>
-          Settings
         </MenuItem>
         <MenuItem onClick={signOut}>
           <ListItemIcon>
