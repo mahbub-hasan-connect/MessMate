@@ -1,8 +1,8 @@
 namespace MessMate.Application.Common.Interfaces;
 
 /// <summary>
-/// Keeps uploaded files (identity documents) outside the database. Today a folder on the
-/// API's machine; on deploy it can be cloud storage without changing the Application layer.
+/// Keeps the bytes of uploaded files (identity documents). Today a database table; it can become
+/// cloud storage without changing the Application layer.
 /// </summary>
 public interface IFileStore
 {

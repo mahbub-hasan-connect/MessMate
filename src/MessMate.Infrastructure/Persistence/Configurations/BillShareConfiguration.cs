@@ -15,7 +15,8 @@ internal sealed class BillShareConfiguration : IEntityTypeConfiguration<BillShar
         // One custom share per member per bill.
         builder.HasIndex(s => new { s.BillId, s.MessMemberId }).IsUnique();
 
-        // Why NoAction: the bill already cascades; a second cascade path from members is refused by SQL Server.
+        // Why NoAction: these rows already go with the bill. PostgreSQL checks NoAction only when
+        // the whole delete is done, so removing a mess works whichever table it empties first.
         builder.HasOne<MessMember>()
             .WithMany()
             .HasForeignKey(s => s.MessMemberId)

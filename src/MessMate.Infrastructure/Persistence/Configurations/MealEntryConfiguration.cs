@@ -27,13 +27,13 @@ internal sealed class MealEntryConfiguration : IEntityTypeConfiguration<MealEntr
             .HasForeignKey(e => e.MessMemberId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Why Restrict: SQL Server refuses two cascade paths into one table
-        // (Mess → Members → MealEntries and Mess → MonthPeriods → MealEntries).
+        // Why NoAction: these rows already go with the member. PostgreSQL checks NoAction only when
+        // the whole delete is done, so removing a mess works whichever table it empties first.
         builder.HasOne<MonthPeriod>()
             .WithMany()
             .HasForeignKey(e => e.MonthPeriodId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.NoAction);
 
-        // MessId is a plain indexed copy (no foreign key) for the same multiple-cascade reason.
+        // MessId is a plain indexed copy (no foreign key); the member already ties the row to its mess.
     }
 }

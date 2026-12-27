@@ -1,0 +1,23 @@
+# Render Blueprint: the whole app as one free web service. The database is a PostgreSQL database
+# elsewhere (Neon). Steps are in the README under "Put it online for free".
+services:
+  - type: web
+    name: messmate
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/status
+    envVars:
+      # Asked for once in the Render dashboard, never kept in the repository.
+      - key: ConnectionStrings__Default
+        sync: false
+      # Render makes a random key.
+      - key: Jwt__Key
+        generateValue: true
+      - key: Database__MigrateOnStartup
+        value: true
+      # Render's proxy passes the visitor's https and address in headers.
+      - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+        value: true
+      - key: ForwardedHeaders__ClientIpHeader
+        value: CF-Connecting-IP

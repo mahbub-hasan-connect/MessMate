@@ -25,12 +25,12 @@ internal sealed class BazarEntryConfiguration : IEntityTypeConfiguration<BazarEn
             .HasForeignKey(e => e.BuyerMemberId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Why Restrict: SQL Server refuses two cascade paths into one table
-        // (Mess → Members → BazarEntries and Mess → MonthPeriods → BazarEntries).
+        // Why NoAction: these rows already go with the member. PostgreSQL checks NoAction only when
+        // the whole delete is done, so removing a mess works whichever table it empties first.
         builder.HasOne<MonthPeriod>()
             .WithMany()
             .HasForeignKey(e => e.MonthPeriodId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.NoAction);
 
         builder.HasMany(e => e.Lines)
             .WithOne()
