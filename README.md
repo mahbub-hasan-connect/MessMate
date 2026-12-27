@@ -24,7 +24,8 @@ with the meal money.
 
 | Area | Implemented |
 | --- | --- |
-| Sign-up | The first screen is a simple login (email, password, Log in) with a **Create new account** button that opens sign-up. Sign-up has **Join as Manager** (names a new mess) and **Join as Member**, and needs **I agree to the Terms and Conditions** (the mess rules, opened from the link). One form creates the account, the personal profile and the mess membership, then opens the dashboard directly |
+| Home page | Visitors first see what MessMate is for and what it solves, with a **Get started free** button that opens the log in page (`/signin`). Invite links (`/join/CODE`) still open sign-up directly |
+| Sign-up | The log in page is simple (email, password, Log in) with a **Create new account** button that opens sign-up. Sign-up has **Join as Manager** (names a new mess) and **Join as Member**, and needs **I agree to the Terms and Conditions** (the mess rules, opened from the link). One form creates the account, the personal profile and the mess membership, then opens the dashboard directly |
 | Joining a mess | Three ways. **Invite link** (`/join/CODE`): whoever opens it and signs up is in at once; the manager sends it on WhatsApp or copies it. **Mess code**: the same 8-character code typed by hand; a new code also ends the old link. **Request**: a person finds the mess by the manager's exact phone number or email (never by mess name) and waits outside until the manager approves or declines on the Members page. The manager can switch requests off |
 | Mess rules | New messes start with a default "Resident Rules and Agreement". Joining shows the rules and needs an "I agree" tick. The manager can edit them; each edit is a new version that every member must accept again |
 | Roles | Manager, **co-hosts** (any number; they may enter meals and bazar for everyone and nothing else) and members. The manager can remove a member who left and make a new join code |

@@ -7,6 +7,7 @@ import type { MyJoinRequest } from './api/types'
 import { useApp } from './auth/AppContext'
 import { RulesGate } from './components/RulesGate'
 import { keepInvite, keptInvite } from './invite'
+import { HomePage } from './pages/HomePage'
 import { ManagerHome } from './pages/ManagerHome'
 import { MemberHome } from './pages/MemberHome'
 import { JoinWaitingPage } from './pages/JoinWaitingPage'
@@ -43,8 +44,8 @@ export default function App() {
   if (!isSignedIn) {
     return (
       <Routes>
-        <Route path="/" element={<SignInPage />} />
-        <Route path="/signin" element={<Navigate to="/" replace />} />
+        <Route path="/" element={<HomePage />} />
+        <Route path="/signin" element={<SignInPage />} />
         <Route path="/signup" element={<SignUpPage />} />
         <Route path="/join/:code" element={<SignUpPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
